@@ -122,6 +122,26 @@ label.chk input{width:auto}
 #ctrlCh button.ok{outline:3px solid var(--ok)}#ctrlCh button.ko{outline:3px solid var(--diff)}
 #ctrlFb{font-size:14px;min-height:1.4em}#ctrlFb.ko{color:#ffc35a}#ctrlFb.ok{color:var(--ok)}
 #ctrlSerie{font-size:13px;color:var(--muted)}
+/* Questionnaire façon classique : feuille blanche, encre foncée */
+#ctrl .box{--panel:#fff;--panel2:#f6f7f9;--ink:#1d2433;--muted:#5b6476;--line:#c8ceda;--accent:#1f5fbf;--accent-ink:#fff;--ok:#1a7f37;--diff:#b3261e;--sel:#dbe6fb;
+  color-scheme:light;background:#fff;color:var(--ink);border:1px solid #c8ceda;border-top:6px solid #1f5fbf;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#ctrl h3{color:#1d2433}
+#ctrl #ctrlIntro{color:#5b6476;font-style:italic}
+#ctrlCh button{background:#fff;border:1px solid #c8ceda;color:#1d2433;font-weight:400}
+#ctrlCh button:hover:not(:disabled){border-color:#1f5fbf;background:#f3f7fe}
+#ctrlCh button:disabled{opacity:1;cursor:default;color:#5b6476}
+#ctrlCh button.ok{outline:none;border:2px solid #1a7f37;background:#eaf6ee;color:#1d2433}
+#ctrlCh button.ko{outline:none;border:2px solid #b3261e;background:#fbeceb;color:#1d2433}
+#ctrlFb.ko{color:#b3261e}#ctrlFb.ok{color:#1a7f37}
+#ctrl .cdump th{color:#5b6476}
+#ctrlHist{display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #c8ceda;padding-bottom:10px}
+#ctrlHist h4{margin:0;font:600 11px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:#5b6476}
+#ctrlHist .hq{border:1px solid #e1e5ec;border-left:4px solid #1a7f37;border-radius:6px;padding:6px 10px;background:#fafbfc;display:flex;flex-direction:column;gap:4px;font-size:14px}
+#ctrlHist .hq.ko{border-left-color:#b3261e}
+#ctrlHist .hq p{margin:0}
+#ctrlHist .hqq{font-weight:600}
+#ctrlHist .hqf{color:#5b6476;font-size:13px}
+#ctrlNum{font:600 12px var(--f-body);color:#5b6476;margin:0;text-transform:uppercase;letter-spacing:.06em}
 .cdump{border-collapse:collapse;font-family:var(--f-mono);font-size:13px}
 .cdump td,.cdump th{border:1px solid var(--line);padding:2px 5px;text-align:center}
 .cdump th{color:var(--muted);font-weight:400}
@@ -244,6 +264,8 @@ body.touch{padding-block:8px}
   <div class="box" role="dialog" aria-modal="true" aria-labelledby="ctrlT">
     <h3 id="ctrlT"></h3>
     <p id="ctrlIntro"></p>
+    <div id="ctrlHist" hidden></div>
+    <p id="ctrlNum"></p>
     <div id="ctrlDump"></div>
     <p id="ctrlQ"></p>
     <div id="ctrlCh"></div>
@@ -2059,7 +2081,11 @@ window.dkoVisa = visaFor;
 const GUARDS = [{ n: 1, x: 58 }, { n: 2, x: 158 }, { n: 3, x: 202 }, { n: 4, x: 258 }];
 const ctrlKey = () => "dko-ctrl-" + nameTag(pname);
 let ctrlDone = store.get(ctrlKey(), [false, false, false, false]);
-function loadCtrl() { ctrlDone = store.get(ctrlKey(), [false, false, false, false]); }
+/* Ce que l'élève a déjà fait devant chaque gardienne (série, réponses, question en cours, attente) :
+   gardé quand il ferme la fenêtre ou recharge la page, effacé quand la gardienne est passée. */
+const memKey = () => "dko-ctrlmem-" + nameTag(pname);
+let ctrlMem = store.get(memKey(), {}) || {};
+function loadCtrl() { ctrlDone = store.get(ctrlKey(), [false, false, false, false]); ctrlMem = store.get(memKey(), {}) || {}; }
 const ctrlBits = () => ctrlDone.reduce((a, d, i) => a | (d ? 1024 << i : 0), 0);
 const ctrl = { open: false, g: 0, serie: 0, q: null, last: null, lock: 0, test: false, sid: 0 };
 
@@ -2082,6 +2108,10 @@ txDef("Gardiens des arches", {
   "ctrl.attends": "Nouvelle question dans {s} s...",
   "ctrl.passer": "Passer l'arche",
   "ctrl.quitter": "Revenir plus tard",
+  "ctrl.deja": "Tes réponses précédentes",
+  "ctrl.ta": "Ta réponse : {r}",
+  "ctrl.num": "Question {n}",
+  "ctrl.prochaine": "La prochaine question arrive...",
   "ctrl.test": "(Essai enseignant : rien n'est enregistré.)"
 });
 txDef("Gardiens : morceaux de réponses fabriqués par le jeu", {
@@ -2347,66 +2377,112 @@ function dumpRowsHTML(rows) {
   }
   return h + "</table>";
 }
-function nextQ() {
-  const tier = Math.min(3, ctrl.serie + 1);
-  let pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier && q.id !== ctrl.last);
-  if (!pool.length) pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier);
-  const inst = makeQ(pick(pool));
-  ctrl.q = inst; ctrl.last = inst.q.id;
-  const id = "q." + inst.q.id;
-  $("ctrlDump").innerHTML = dumpRowsHTML(inst.rows);
-  $("ctrlQ").textContent = tx(id + ".q", inst.v);
-  const order = [1, 2, 3, 4].sort(() => Math.random() - 0.5), box = $("ctrlCh"); box.innerHTML = "";
-  order.forEach((k, i) => {
+function gm() {
+  const vide = () => ({ serie: 0, hist: [], cur: null, lock: 0, wrong: false, last: null });
+  if (ctrl.test) return ctrl.tmem || (ctrl.tmem = vide());
+  return ctrlMem[ctrl.g] || (ctrlMem[ctrl.g] = vide());
+}
+function saveMem() { if (!ctrl.test) store.set(memKey(), ctrlMem); }
+function renderHist() {
+  const m = gm(), h = $("ctrlHist"); h.innerHTML = ""; h.hidden = !m.hist.length;
+  if (!m.hist.length) return;
+  const t = document.createElement("h4"); t.textContent = tx("ctrl.deja"); h.appendChild(t);
+  m.hist.forEach((e) => {
+    const d = document.createElement("div"); d.className = "hq " + (e.ok ? "ok" : "ko");
+    const q = document.createElement("p"); q.className = "hqq"; q.textContent = tx("ctrl.num", { n: e.n }) + ". " + e.q; d.appendChild(q);
+    if (e.rows && e.rows.length) { const w = document.createElement("div"); w.innerHTML = dumpRowsHTML(e.rows); d.appendChild(w); }
+    const a = document.createElement("p"); a.textContent = (e.ok ? "\u2713 " : "\u2717 ") + tx("ctrl.ta", { r: e.ch }); d.appendChild(a);
+    const f = document.createElement("p"); f.className = "hqf"; f.textContent = e.fb; d.appendChild(f);
+    h.appendChild(d);
+  });
+}
+function clearQ() {
+  ctrl.q = null; $("ctrlDump").innerHTML = ""; $("ctrlQ").textContent = ""; $("ctrlCh").innerHTML = "";
+  $("ctrlNum").textContent = ""; $("ctrlFb").textContent = ""; $("ctrlFb").className = "";
+}
+function showQ(cur) {
+  const q = QUESTIONS.find((x) => x.id === cur.id);
+  if (!q) { gm().cur = null; nextQ(); return; }
+  const m = gm();
+  ctrl.q = { q, v: cur.v, rows: cur.rows }; ctrl.last = cur.id;
+  const id = "q." + cur.id;
+  renderHist();
+  $("ctrlNum").textContent = tx("ctrl.num", { n: m.hist.length + 1 });
+  $("ctrlDump").innerHTML = dumpRowsHTML(cur.rows);
+  $("ctrlQ").textContent = tx(id + ".q", cur.v);
+  const box = $("ctrlCh"); box.innerHTML = "";
+  cur.order.forEach((k, i) => {
     const b = document.createElement("button"); b.dataset.k = k;
-    b.textContent = (i + 1) + ". " + tx(id + ".c" + k, inst.v);
+    b.textContent = (i + 1) + ". " + tx(id + ".c" + k, cur.v);
     b.onclick = () => answerQ(k, b); box.appendChild(b);
   });
   $("ctrlFb").textContent = ""; $("ctrlFb").className = "";
   $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie });
+  const bx = $("ctrl").querySelector(".box"); bx.scrollTop = bx.scrollHeight;
+}
+function nextQ() {
+  const m = gm(), tier = Math.min(3, ctrl.serie + 1);
+  let pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier && q.id !== m.last);
+  if (!pool.length) pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier);
+  const inst = makeQ(pick(pool));
+  m.cur = { id: inst.q.id, v: inst.v, rows: inst.rows, order: [1, 2, 3, 4].sort(() => Math.random() - 0.5) };
+  m.last = inst.q.id; m.lock = 0; saveMem();
+  showQ(m.cur);
+}
+// attente avant la question suivante (aussi quand l'élève revient pendant l'attente)
+function waitThen(until, wrong) {
+  ctrl.lock = until; const sid = ctrl.sid;
+  const tick = () => {
+    if (!ctrl.open || ctrl.sid !== sid) return;
+    const s2 = Math.ceil((until - Date.now()) / 1000);
+    if (s2 > 0) { if (wrong) $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie }) + " \u00b7 " + tx("ctrl.attends", { s: s2 }); setTimeout(tick, 250); }
+    else nextQ();
+  };
+  tick();
 }
 function answerQ(k, btn) {
   if (ctrl.lock > Date.now() || !ctrl.q) return;
-  const id = "q." + ctrl.q.q.id, fb = $("ctrlFb");
+  const id = "q." + ctrl.q.q.id, fb = $("ctrlFb"), m = gm();
   $("ctrlCh").querySelectorAll("button").forEach((b) => b.disabled = true);
-  if (k === 1) {
+  const ok = k === 1;
+  if (ok) {
     btn.classList.add("ok"); ctrl.serie++;
-    fb.className = "ok"; fb.textContent = "✓ " + tx("ctrl.juste") + " " + tx(id + ".w1", ctrl.q.v);
-    $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie });
+    fb.className = "ok"; fb.textContent = "\u2713 " + tx("ctrl.juste") + " " + tx(id + ".w1", ctrl.q.v);
     sfx(990, 0.12, "triangle", 300, 0.05);
-    if (ctrl.serie >= 3) {
-      if (!ctrl.test) { ctrlDone[ctrl.g - 1] = true; store.set(ctrlKey(), ctrlDone); }
-      $("ctrlIntro").textContent = tx("g." + ctrl.g + ".bravo");
-      $("ctrlPass").hidden = false; $("ctrlPass").focus();
-      return;
-    }
-    ctrl.lock = Date.now() + 1800;
-    const sid = ctrl.sid; setTimeout(() => { if (ctrl.open && ctrl.sid === sid) nextQ(); }, 1800);
   } else {
     btn.classList.add("ko"); ctrl.serie = 0;
-    fb.className = "ko"; fb.textContent = "✗ " + tx("ctrl.faux") + " " + tx(id + ".w" + k, ctrl.q.v);
-    $("ctrlSerie").textContent = tx("ctrl.serie", { n: 0 });
+    fb.className = "ko"; fb.textContent = "\u2717 " + tx("ctrl.faux") + " " + tx(id + ".w" + k, ctrl.q.v);
     sfx(160, 0.2, "square", -60, 0.05);
-    const until = Date.now() + 5000; ctrl.lock = until;
-    const sid = ctrl.sid;
-    const tick = () => {
-      if (!ctrl.open || ctrl.sid !== sid) return;
-      const s2 = Math.ceil((until - Date.now()) / 1000);
-      if (s2 > 0) { $("ctrlSerie").textContent = tx("ctrl.serie", { n: 0 }) + " · " + tx("ctrl.attends", { s: s2 }); setTimeout(tick, 250); }
-      else nextQ();
-    };
-    tick();
   }
+  $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie });
+  // la question répondue rejoint la liste : on la retrouve en revenant
+  m.hist.push({ n: m.hist.length ? m.hist[m.hist.length - 1].n + 1 : 1, q: $("ctrlQ").textContent, rows: ctrl.q.rows,
+    ch: btn.textContent.replace(/^[0-9]\. /, ""), ok, fb: fb.textContent.slice(2) });
+  if (m.hist.length > 12) m.hist = m.hist.slice(-12);
+  m.cur = null; m.serie = ctrl.serie;
+  if (ok && ctrl.serie >= 3) {
+    if (!ctrl.test) { ctrlDone[ctrl.g - 1] = true; store.set(ctrlKey(), ctrlDone); delete ctrlMem[ctrl.g]; saveMem(); }
+    $("ctrlIntro").textContent = tx("g." + ctrl.g + ".bravo");
+    $("ctrlPass").hidden = false; $("ctrlPass").focus();
+    return;
+  }
+  m.lock = Date.now() + (ok ? 1800 : 5000); m.wrong = !ok; saveMem();
+  waitThen(m.lock, !ok);
 }
 function openCtrl(n, test) {
-  Object.assign(ctrl, { open: true, g: n, serie: 0, q: null, last: null, lock: 0, test: !!test, sid: ctrl.sid + 1 });
+  Object.assign(ctrl, { open: true, g: n, serie: 0, q: null, last: null, lock: 0, test: !!test, sid: ctrl.sid + 1, tmem: null });
+  const m = gm(); ctrl.serie = m.serie || 0;
   if (p) { p.vx = 0; }
   for (const k in keys) keys[k] = false;
   $("ctrlT").textContent = tx("g." + n + ".nom");
   $("ctrlIntro").textContent = tx("g." + n + ".intro") + (test ? " " + tx("ctrl.test") : "");
   $("ctrlPass").textContent = tx("ctrl.passer"); $("ctrlPass").hidden = true;
   $("ctrlQuit").textContent = tx("ctrl.quitter");
-  $("ctrl").hidden = false; nextQ();
+  $("ctrl").hidden = false;
+  clearQ(); renderHist();
+  if (m.cur) showQ(m.cur);
+  else if (m.lock > Date.now()) { $("ctrlNum").textContent = tx("ctrl.prochaine"); $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie }); waitThen(m.lock, m.wrong); }
+  else nextQ();
 }
 function closeCtrl() {
   ctrl.open = false; ctrl.sid++; $("ctrl").hidden = true;
@@ -2501,7 +2577,7 @@ function renderProfQ() {
       box.appendChild(c);
     }
   }
-  for (const id of ["ctrl.serie", "ctrl.juste", "ctrl.faux", "ctrl.attends", "ctrl.passer", "ctrl.quitter"]) box.appendChild(txField(id, "Fenêtre du gardien"));
+  for (const id of ["ctrl.serie", "ctrl.juste", "ctrl.faux", "ctrl.attends", "ctrl.passer", "ctrl.quitter", "ctrl.deja", "ctrl.ta", "ctrl.num", "ctrl.prochaine"]) box.appendChild(txField(id, "Fenêtre du gardien"));
 }
 function renderProfTx() {
   const box = $("profTx"), f = $("profTxFind").value.trim().toLowerCase(); box.innerHTML = "";
