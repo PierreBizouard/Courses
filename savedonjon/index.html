@@ -156,6 +156,36 @@ label.chk input{width:auto}
 .retenir .rc p{margin:0;font-size:14px;line-height:1.45}
 .retenir .rc .syn{border-left:2px solid var(--muted);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-line}
 .retenir .rc.lock{opacity:.6}
+/* Page bilan (#bilan) : réponses des gardiennes + à retenir, feuille blanche */
+#bilan{position:fixed;inset:0;z-index:210;background:#e9edf3;overflow:auto;padding:20px 16px;color-scheme:light;
+  --panel:#fff;--panel2:#f6f7f9;--ink:#1d2433;--muted:#5b6476;--line:#c8ceda;--accent:#1f5fbf;--accent-ink:#fff;--ok:#1a7f37;--diff:#b3261e;color:#1d2433}
+#bilan .in{max-width:820px;margin:0 auto;background:#fff;border-top:6px solid #1f5fbf;border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+#bilan h2{margin:0;font-family:var(--f-display);font-size:26px;color:#1d2433}
+#bilan h3{margin:14px 0 0;font-family:var(--f-display);font-size:21px;color:#1f5fbf;border-bottom:2px solid #dbe6fb;padding-bottom:4px}
+#bilan p{margin:0;line-height:1.45}
+#bilan .top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#bilan button{background:#fff;color:#1d2433;border:1px solid #c8ceda;font-size:14px;padding:7px 12px}
+#bilan button.primary{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+#bilan .note{font-size:13px;color:#5b6476}
+#bilan .pros{background:#eef4fd;border:1px solid #c9daf5;border-left:4px solid #1f5fbf;border-radius:6px;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+#bilan .pros h4,#bilan .bq h4{margin:0;font:600 11px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:#1f5fbf}
+#bilan .mine{border-left:3px solid #5b6476;padding-left:10px;color:#5b6476;white-space:pre-line;font-size:14px}
+#bilan .bq{border:1px solid #c8ceda;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;break-inside:avoid}
+#bilan .bq .qq{font-weight:600}
+#bilan .bq .ans{display:grid;grid-template-columns:22px 1fr;gap:2px 6px;font-size:14px}
+#bilan .bq .ans b.ok{color:#1a7f37}#bilan .bq .ans b.ko{color:#b3261e}
+#bilan .bq .ans .why{grid-column:2;color:#5b6476;font-size:13px;margin-bottom:4px}
+#bilan .bq .ans .good{background:#eaf6ee;border-radius:4px;padding:1px 4px}
+#bilan details summary{cursor:pointer;color:#1f5fbf;font-size:14px}
+#bilan .cdump th{color:#5b6476}
+#bilan .dw{overflow-x:auto;max-width:100%}#bilan .bq{min-width:0}
+@media (max-width:600px){#bilan{padding:8px}#bilan .in{padding:14px 12px}}
+#bilan .txf{display:flex;flex-direction:column;gap:2px}
+#bilan .txf label{font-size:11px;color:#5b6476}
+#bilan .txf textarea{width:100%;box-sizing:border-box;font:14px var(--f-body);padding:5px;background:#fff;color:#1d2433;border:1px solid #c8ceda}
+#bilan .txf textarea.chg{outline:2px solid #e0a100}#bilan .txf textarea.bad{outline:2px solid #b3261e}
+#bilan .txf button{align-self:flex-start;font-size:12px;padding:3px 8px}
+@media print{body>*:not(#bilan){display:none!important}#bilan{position:static;background:#fff;padding:0;overflow:visible}#bilan .in{border:0;padding:0}#bilan .top,#bilan .noprint{display:none!important}#bilan details{display:block}#bilan details>*{display:block}}
 #mFiche{position:fixed;inset:0;z-index:96;background:rgba(5,8,16,.72);display:flex;align-items:center;justify-content:center;padding:16px}
 #mFiche .box{background:#fff;color:#1d2433;border-top:6px solid #1f5fbf;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px;color-scheme:light}
 #mFiche h3{margin:0;font-family:var(--f-display);font-size:24px;color:#1d2433}
@@ -261,7 +291,7 @@ body.touch{padding-block:8px}
         <img id="eggImg" alt="Kitano, un chien roux couché sur un canapé, qui regarde vers nous">
         <p><b>Easter egg : Kitano !</b> Tu as rempli tous les éléments de la sauvegarde. Kitano, le vrai gardien du donjon, te félicite.</p>
       </div>
-      <div class="btns"><button class="primary" id="bRestart2">Rejouer</button><button id="bExpW">Ouvrir l'explorateur</button></div>
+      <div class="btns"><button class="primary" id="bRestart2">Rejouer</button><button id="bExpW">Ouvrir l'explorateur</button><button id="bBilanW">Le bilan : réponses et à retenir</button></div>
     </div>
   </div>
 
@@ -304,6 +334,17 @@ body.touch{padding-block:8px}
   </div>
 </div>
 
+<!-- Page bilan : index.html#bilan (réponses des gardiennes, à retenir). Avec le mot de passe prof : textes modifiables -->
+<div id="bilan" hidden>
+  <div class="in">
+    <div class="top"><button class="primary" id="bilanBack">Retour au jeu</button><button id="bilanPrint">Imprimer</button><button id="bilanEdit" hidden>Modifier les textes</button><button id="bilanEx">Autres exemples</button></div>
+    <h2>Le Donjon des Octets : le bilan</h2>
+    <p>Pour chaque gardienne : le jargon des pros, puis toutes ses questions avec la bonne réponse et pourquoi. Les nombres des questions changent à chaque partie : ici, un exemple.</p>
+    <p class="note noprint" id="bilanProf" hidden></p>
+    <div id="bilanBody"></div>
+  </div>
+</div>
+
 <!-- Page enseignant : index.html#prof -->
 <div id="prof" hidden>
   <div class="in" id="profLock">
@@ -312,7 +353,7 @@ body.touch{padding-block:8px}
     <p id="profPwMsg"></p>
   </div>
   <div class="in" id="profMain" hidden>
-    <div class="tabsP" role="tablist"><button data-pt="codes" aria-selected="true">Codes visa</button><button data-pt="questions" aria-selected="false">Questions des gardiens</button><button data-pt="textes" aria-selected="false">Textes du jeu</button><button id="profExport">Exporter mes corrections</button></div>
+    <div class="tabsP" role="tablist"><button data-pt="codes" aria-selected="true">Codes visa</button><button data-pt="questions" aria-selected="false">Questions des gardiens</button><button data-pt="textes" aria-selected="false">Textes du jeu</button><button id="profExport">Exporter mes corrections</button><button id="profBilan">Page bilan (à donner à la fin)</button></div>
     <section id="pt-questions" hidden><p>Chaque gardien pose des questions de plus en plus difficiles : la 1re bonne réponse vient du niveau 1, la 2e du niveau 2, la 3e du niveau 3. Le premier choix (✓) est le bon ; le jeu mélange les choix. Les mots entre accolades sont mis par le jeu : garde-les. Une correction s'applique tout de suite dans ce navigateur (les panneaux du décor : à la prochaine partie) ; pour la classe, exporte le fichier et donne-le à Claude.</p><div id="profQ"></div></section>
     <section id="pt-textes" hidden><p>Les corrections s'appliquent dans ce navigateur ; les panneaux du décor changent à la prochaine partie. Pour la classe, exporte le fichier et donne-le à Claude.</p><p><input id="profTxFind" placeholder="Chercher un mot…" style="width:16em"></p><div id="profTx"></div></section>
     <section id="pt-codes">
@@ -777,7 +818,7 @@ function applySave(b) {
 
 /* ================= Entrées clavier ================= */
 const keys = {};
-const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden;
+const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden || !$("bilan").hidden;
 const CODES = { left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"], jump: ["Space", "ArrowUp", "KeyW"], shoot: ["KeyX", "KeyJ"], rocket: ["KeyC", "KeyK"] };
 const act = (a) => CODES[a].some((c) => keys[c]);
 let pressed = {};
@@ -2721,6 +2762,63 @@ $("profExport").onclick = () => {
 };
 addEventListener("hashchange", () => { if (!$("prof").hidden) profGate(); });
 if (!$("prof").hidden) profGate();
+
+/* ================= Page bilan (#bilan) =================
+   Lien à donner à la fin : index.html#bilan. Questions des gardiennes avec la bonne réponse et pourquoi, les pièges, le jargon des pros,
+   et la synthèse de l'élève s'il l'a écrite dans ce navigateur. Avec le mot de passe prof (même onglet), « Modifier les textes » rend tout modifiable. */
+let bilanEdit = false;
+function bilanShow() {
+  const on = location.hash === "#bilan"; $("bilan").hidden = !on;
+  if (on) { setTimeout(() => $("bilanBack").focus(), 30); renderBilan(); }
+}
+function bilanTxt(id, v, label, tag = "p", cls = "") {
+  if (bilanEdit) return txField(id, label);
+  const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = tx(id, v); return e;
+}
+function renderBilan() {
+  const body = $("bilanBody"); body.innerHTML = "";
+  $("bilanEdit").hidden = !profOk; $("bilanEdit").textContent = bilanEdit ? "Voir comme les élèves" : "Modifier les textes";
+  $("bilanProf").hidden = !profOk;
+  $("bilanProf").textContent = "Lien à donner aux élèves à la fin : " + location.origin + location.pathname + location.search.replace(/[?&](prof|raz)\b[^&]*/g, "") + "#bilan  (ajoute le ?t= du suivi si besoin). Les textes modifiés ici ne changent que dans ce navigateur : exporte tes corrections depuis l'espace enseignant pour la classe.";
+  const syn = store.get(synKey(), {}) || {};
+  for (const n of [1, 2, 3, 4]) {
+    const h = document.createElement("h3"); h.textContent = "Gardienne " + n + " : " + tx("g." + n + ".nom"); body.appendChild(h);
+    const pr = document.createElement("div"); pr.className = "pros";
+    const ph = document.createElement("h4"); ph.textContent = "Le jargon des pros"; pr.append(ph, bilanTxt("g." + n + ".pros", {}, "Le jargon des pros"));
+    body.appendChild(pr);
+    if (syn[n] && !bilanEdit) { const m = document.createElement("p"); m.className = "mine"; m.textContent = tx("ret.toi") + "\n" + syn[n]; body.appendChild(m); }
+    for (const q of QUESTIONS.filter((q) => q.g === n).sort((a, b) => a.tier - b.tier)) {
+      const inst = makeQ(q); if (!inst) continue;
+      const id = "q." + q.id, v = inst.v;
+      const c = document.createElement("div"); c.className = "bq";
+      const t = document.createElement("h4"); t.textContent = "Niveau " + q.tier + (bilanEdit ? " · " + q.id : ""); c.appendChild(t);
+      if (inst.rows.length) { const w = document.createElement("div"); w.className = "dw"; w.innerHTML = dumpRowsHTML(inst.rows); c.appendChild(w); }
+      c.appendChild(bilanTxt(id + ".q", v, "Question", "p", "qq"));
+      const ans = (k, parent) => {
+        const a = document.createElement("div"); a.className = "ans";
+        const m = document.createElement("b"); m.className = k === 1 ? "ok" : "ko"; m.textContent = k === 1 ? "\u2713" : "\u2717";
+        const ch = bilanTxt(id + ".c" + k, v, "Choix " + k + (k === 1 ? " (le bon)" : ""), "span", k === 1 ? "good" : "");
+        const why = bilanTxt(id + ".w" + k, v, k === 1 ? "Pourquoi c'est juste" : "Pourquoi c'est faux", "span", "why");
+        why.classList.add("why"); a.append(m, ch, why); parent.appendChild(a);
+      };
+      ans(1, c);
+      if (bilanEdit) { for (let k = 2; k <= 4; k++) ans(k, c); }
+      else {
+        const d = document.createElement("details"); const sm = document.createElement("summary"); sm.textContent = "Les pièges (mauvaises réponses)"; d.appendChild(sm);
+        for (let k = 2; k <= 4; k++) ans(k, d);
+        c.appendChild(d);
+      }
+      body.appendChild(c);
+    }
+  }
+}
+$("bilanBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); bilanShow(); cv.focus(); };
+$("bilanPrint").onclick = () => { document.querySelectorAll("#bilan details").forEach((d) => d.open = true); print(); };
+$("bilanEx").onclick = renderBilan;
+$("bilanEdit").onclick = () => { bilanEdit = !bilanEdit; renderBilan(); };
+$("bBilanW").onclick = () => { location.hash = "#bilan"; };
+$("profBilan").onclick = () => { location.hash = "#bilan"; };
+addEventListener("hashchange", bilanShow); bilanShow();
 
 /* Missions : leurs textes passent aussi par le catalogue */
 MISSIONS.forEach((m, i) => {
