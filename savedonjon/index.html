@@ -331,6 +331,7 @@ label.chk input{width:auto}
   </div>
 </div>
 
+<script src="../suivi/suivi.js"></script>
 <script>
 (() => {
 "use strict";
@@ -2467,6 +2468,113 @@ MISSIONS.forEach((m, i) => {
 window.dkoQ = { QUESTIONS, makeQ, tx };
 function applyMissionTx() { MISSIONS.forEach((m, i) => { m.t = tx("mis." + i + ".t"); m.d = tx("mis." + i + ".d"); m.h = m.h.map((_, j) => tx("mis." + i + ".h" + j)); }); }
 applyMissionTx();
+
+/* ================= Suivi en temps réel par le professeur =================
+   Seulement avec le lien ?t= donné par le prof (Pronote) et ../suivi/suivi.js à côté du jeu.
+   Sinon SV vaut null et rien ne change. Le prof voit où est l'élève, ses gestes de prise en main,
+   ses réponses aux gardiennes (énoncé, choix, le sien, le bon), ses sauvegardes et chargements,
+   et peut envoyer les indices des missions ou ouvrir une gardienne à distance. Jamais de visa qui bloque. */
+const SV_ZONES = ["prairie", "couloir", "antre", "ruines", "arene", "tresor"];
+const SV_MIS_ZONE = ["prairie", "couloir", "antre", "tresor", "ruines", "arene", "prairie", "tresor"];
+const SV = window.DlmSuivi ? DlmSuivi.suivi.connecter({
+  jeu: "donjon-des-octets", version: "v11",
+  // dans l'ordre du parcours : chaque gardienne entre deux zones (ouvrir un niveau ouvre aussi ceux d'avant)
+  niveaux: [{ id: "accueil", titre: "Écran titre" }, { id: "tuto", titre: "Tutoriel" }].concat(
+    ["prairie", "g1", "couloir", "g2", "antre", "g3", "ruines", "g4", "arene", "tresor"].map((id) =>
+      id[0] === "g" ? { id, titre: "Gardienne " + id[1] } : { id, titre: LEVELS[SV_ZONES.indexOf(id)].name })),
+  aides: MISSIONS.flatMap((m, i) => m.h.map((h, j) => ({ id: "m" + (i + 1) + "-" + (j + 1), niveau: SV_MIS_ZONE[i], palier: j + 1, texte: (m.t + " : " + h).slice(0, 300) }))),
+  visa: false
+}) : null;
+if (SV && SV.actif) {
+  const ev = (nom, d) => SV.evenement(nom, d);
+  const hex = (b) => Array.from(b || [], (v) => v.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+  const zone = () => (curLevel ? SV_ZONES[LEVELS.indexOf(curLevel)] : "prairie") || "prairie";
+  // le prénom tapé pour le suivi remplit celui du jeu, s'il est vide
+  SV.surEtat(() => {
+    let ps = ""; try { ps = localStorage.getItem("dlm.suivi.pseudo") || ""; } catch (e) { /* stockage bloqué */ }
+    if (ps && !$("pname").value.trim()) $("pname").value = ps.slice(0, 24);
+  });
+  // gestes de prise en main
+  const skill0 = skill;
+  skill = (k) => {
+    const neuf = !skills[k]; skill0(k);
+    if (neuf) { const s = SKILLS.find((q) => q[0] === k); ev("reussite", { quoi: "geste", resume: "Prise en main : " + (s ? s[1] : k) + " (" + skillCount() + "/5)" }); }
+  };
+  // sauvegardes et chargements, avec les octets : le prof voit ce que l'élève a écrit
+  const doSave0 = doSave;
+  doSave = () => {
+    const n0 = files.length, b = pending ? hex(pending) : "";
+    doSave0();
+    if (b && $("mSave").hidden) ev("sauvegarde", { resume: "Sauvegarde" + (files.length > n0 ? " (nouveau fichier)" : "") + " : " + b });
+  };
+  $("bDoSave").onclick = doSave; // le bouton gardait l'ancienne fonction
+  const applySave0 = applySave;
+  applySave = (b) => {
+    const s = decode(b), ok = applySave0(b);
+    if (s.err) { ev("echec", { quoi: "chargement", resume: "Chargement refusé : " + String(s.err).slice(0, 120) }); return ok; }
+    const trop = [];
+    if (s.coins > COIN_MAX) trop.push("bourse (" + s.coins + " pièces)");
+    if (s.rockets > ROCKET_MAX) trop.push("sac (" + s.rockets + " roquettes)");
+    if (s.ammo > AMMO_MAX) trop.push("cartouchière (" + s.ammo + " munitions)");
+    const lv = LEVELS.find((l) => l.mx === s.mx && l.my === s.my);
+    const ou = lv ? (s.x >= lv.x1 - lv.x0 ? "X hors du niveau " + lv.name : lv.name) : "case (" + s.mx + ", " + s.my + ") inventée";
+    const malheur = !lv || s.x >= lv.x1 - lv.x0;
+    ev(trop.length || malheur ? "echec" : "reussite", { quoi: "chargement",
+      resume: "Charge : " + ou + ", vies " + s.lives + ", munitions " + s.ammo + ", roquettes " + s.rockets +
+        (trop.length ? ". Trop plein, vidé : " + trop.join(", ") : "") + ". Octets : " + hex(b) });
+    return ok;
+  };
+  // gardiennes : chaque réponse, telle que l'élève l'a vue
+  const answerQ0 = answerQ;
+  answerQ = (k, btn) => {
+    if (ctrl.lock > Date.now() || !ctrl.q) return answerQ0(k, btn);
+    const bs = Array.from($("ctrlCh").querySelectorAll("button"));
+    const qcm = { enonce: $("ctrlQ").textContent.slice(0, 300), choix: bs.map((b) => b.textContent.slice(0, 200)),
+      choisi: bs.indexOf(btn), bonne: bs.findIndex((b) => b.dataset.k === "1") };
+    const g = ctrl.g, tier = Math.min(3, ctrl.serie + 1), test = ctrl.test;
+    answerQ0(k, btn);
+    if (test) return;
+    ev(k === 1 ? "reussite" : "echec", { niveau: "g" + g, quoi: "gardienne",
+      resume: "Gardienne " + g + ", question de niveau " + tier + " : " + (k === 1 ? "juste" : "faux") + " (série " + ctrl.serie + "/3)", qcm });
+    if (k === 1 && ctrl.serie >= 3) ev("reussite", { niveau: "g" + g, quoi: "gardienne passée", resume: "Gardienne " + g + " passée" });
+  };
+  const killDragon0 = killDragon, killTitan0 = killTitan, win0 = win;
+  killDragon = () => { killDragon0(); ev("reussite", { niveau: "antre", resume: "Dragon vaincu (roquettes : " + rockets + ")" }); };
+  killTitan = () => { killTitan0(); ev("reussite", { niveau: "arene", resume: "Titan vaincu (munitions : " + ammo + ", vies : " + lives + ")" }); };
+  win = () => { win0(); ev("fin-partie", { niveau: "tresor", resume: "Victoire ! " + achText() + ", code visa " + (visaCode() || "?") }); };
+  // le prof ouvre une gardienne (élève bloqué) : elle compte comme passée
+  SV.surDeblocage((id) => {
+    const n = +String(id).replace(/^g/, "");
+    if (!(n >= 1 && n <= 4) || ctrlDone[n - 1]) return;
+    ctrlDone[n - 1] = true; store.set(ctrlKey(), ctrlDone);
+    if (ctrl.open && ctrl.g === n && !ctrl.test) closeCtrl();
+    toast("Le professeur a ouvert l'arche de la gardienne " + n + ".");
+  });
+  // où il est, et ce qu'il a sous les yeux
+  let lastPos = "", lastVue = "";
+  setInterval(() => {
+    let niveau = state === "title" ? "accueil" : zone(), etape = "";
+    if (tuto.on) { niveau = "tuto"; etape = "Étape " + (tuto.i + 1) + " / " + TUTO.length; }
+    else if (ctrl.open) etape = (ctrl.test ? "Essai : " : "") + "gardienne " + ctrl.g + ", série " + ctrl.serie + "/3";
+    else if (!$("mExp").hidden) etape = "Explorateur : " + (!$("tab-edit").hidden ? "Éditer" + (cur ? " " + cur : "") : !$("tab-cmp").hidden ? "Comparer" : !$("tab-mis").hidden ? "Missions" : "Fichiers");
+    else if (!$("mSave").hidden) etape = "Sauvegarde";
+    else if (state === "win") etape = "Victoire";
+    else if (state !== "title") etape = "Joue";
+    const pos = niveau + "|" + etape;
+    if (pos !== lastPos) { lastPos = pos; SV.position(etape ? { niveau, etape } : { niveau }); }
+    if (state === "title" && !ctrl.open) return;
+    const v = { titre: (tuto.on ? "Tutoriel, " + etape : (curLevel ? curLevel.name : "Écran titre")).slice(0, 80),
+      resume: (heroName || "?") + " · vies " + lives + " · munitions " + ammo + " · roquettes " + rockets + " · pièces " + coins +
+        " · " + achText() + " · prise en main " + skillCount() + "/5 · gardiennes " + ctrlDone.filter(Boolean).length + "/4" };
+    if (ctrl.open && ctrl.q) {
+      const bs = Array.from($("ctrlCh").querySelectorAll("button"));
+      v.qcm = { enonce: $("ctrlQ").textContent.slice(0, 300), choix: bs.map((b) => b.textContent.slice(0, 200)),
+        choisi: bs.findIndex((b) => b.classList.contains("ok") || b.classList.contains("ko")), bonne: bs.findIndex((b) => b.dataset.k === "1") };
+    }
+    const s = JSON.stringify(v);
+    if (s !== lastVue && typeof SV.vue === "function") { lastVue = s; SV.vue(v); }
+  }, 1500);
+}
 
 window.dkoDebug = () => ({ titan, dragon, p, lives, ammo, state, bullets: pbul.length, loves: enemies.filter((e) => e.hp > 0 && e.love).length });
 })();
