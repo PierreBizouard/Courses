@@ -141,6 +141,28 @@ label.chk input{width:auto}
 #ctrlHist .hq p{margin:0}
 #ctrlHist .hqq{font-weight:600}
 #ctrlHist .hqf{color:#5b6476;font-size:13px}
+#ctrl .box>*{flex-shrink:0}#ctrl .box>:empty{display:none}
+#ctrl .pros{background:#eef4fd;border:1px solid #c9daf5;border-left:4px solid #1f5fbf;border-radius:6px;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+#ctrl .pros h4,.retenir h4{margin:0;font:600 11px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:#1f5fbf}
+#ctrl .pros p{margin:0;line-height:1.45}
+#ctrlWin{display:flex;flex-direction:column;gap:8px}
+#ctrlWin label{font-weight:600}
+#ctrlWin ul{margin:0;padding-left:20px;color:#5b6476;font-size:14px}
+#ctrl textarea{background:#fff;color:#1d2433;border:1px solid #c8ceda;font:15px var(--f-body);min-height:96px;padding:6px 8px;border-radius:6px}
+#ctrlSynFb{font-size:13px;color:#5b6476;margin:0}
+.retenir{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.retenir .rc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel2);display:flex;flex-direction:column;gap:6px}
+.retenir .rc h4{color:var(--accent)}
+.retenir .rc p{margin:0;font-size:14px;line-height:1.45}
+.retenir .rc .syn{border-left:2px solid var(--muted);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-line}
+.retenir .rc.lock{opacity:.6}
+#mFiche{position:fixed;inset:0;z-index:96;background:rgba(5,8,16,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#mFiche .box{background:#fff;color:#1d2433;border-top:6px solid #1f5fbf;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px;color-scheme:light}
+#mFiche h3{margin:0;font-family:var(--f-display);font-size:24px;color:#1d2433}
+#mFiche p{margin:0;line-height:1.45}
+#mFiche .fl{display:grid;grid-template-columns:1fr auto auto;gap:6px 12px;align-items:center;font-size:15px}
+#mFiche .fl a{color:#1f5fbf;font-weight:600}
+#mFiche button{background:#1f5fbf;color:#fff;border-color:#1f5fbf;font-size:15px;padding:9px 14px;align-self:flex-start}
 #ctrlNum{font:600 12px var(--f-body);color:#5b6476;margin:0;text-transform:uppercase;letter-spacing:.06em}
 .cdump{border-collapse:collapse;font-family:var(--f-mono);font-size:13px}
 .cdump td,.cdump th{border:1px solid var(--line);padding:2px 5px;text-align:center}
@@ -271,6 +293,13 @@ body.touch{padding-block:8px}
     <div id="ctrlCh"></div>
     <p id="ctrlFb" aria-live="polite"></p>
     <p id="ctrlSerie"></p>
+    <div id="ctrlWin" hidden>
+      <div class="pros"><h4>Le mot des pros</h4><p id="ctrlPros"></p></div>
+      <label for="ctrlSyn" id="ctrlSynL"></label>
+      <ul id="ctrlSynQ"></ul>
+      <textarea id="ctrlSyn" maxlength="600" autocomplete="off"></textarea>
+      <p id="ctrlSynFb" aria-live="polite"></p>
+    </div>
     <div class="btns"><button class="primary" id="ctrlPass" hidden></button><button id="ctrlQuit"></button></div>
   </div>
 </div>
@@ -320,6 +349,20 @@ body.touch{padding-block:8px}
   </div>
 </div>
 
+<!-- Fenêtre blanche : la fiche avant la première partie -->
+<div id="mFiche" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="mFicheT">
+    <h3 id="mFicheT">Avant de jouer : ta fiche</h3>
+    <p>Ouvre ta fiche et garde-la à côté du jeu : tu vas y noter ce que tu découvres, et ton professeur y mettra son visa. Ton professeur te dit laquelle prendre.</p>
+    <div class="fl">
+      <span>Séance 1 : prise en main</span><a data-fiche="seance1.pdf" href="fiches/Donjon_des_Octets_seance1.pdf" target="_blank" rel="noopener">PDF</a><a data-fiche="seance1_ecran.docx" href="fiches/Donjon_des_Octets_seance1_ecran.docx" download>Word</a>
+      <span>Séance 2 : l'hexa à l'épreuve</span><a data-fiche="seance2.pdf" href="fiches/Donjon_des_Octets_seance2.pdf" target="_blank" rel="noopener">PDF</a><a data-fiche="seance2_ecran.docx" href="fiches/Donjon_des_Octets_seance2_ecran.docx" download>Word</a>
+      <span>Sans ordinateur</span><a data-fiche="sans_ordinateur.pdf" href="fiches/Donjon_des_Octets_sans_ordinateur.pdf" target="_blank" rel="noopener">PDF</a><span></span>
+    </div>
+    <button id="ficheGo">J'ai ma fiche, je joue</button>
+  </div>
+</div>
+
 <!-- Fenêtre : explorateur -->
 <div class="modal" id="mExp" hidden>
   <div class="win" role="dialog" aria-labelledby="mExpT">
@@ -329,6 +372,7 @@ body.touch{padding-block:8px}
         <button role="tab" data-tab="edit" aria-selected="true">Éditer</button>
         <button role="tab" data-tab="cmp" aria-selected="false">Comparer</button>
         <button role="tab" data-tab="mis" aria-selected="false">Missions</button>
+        <button role="tab" data-tab="ret" aria-selected="false">À retenir</button>
       </div>
       <button data-close>Fermer <kbd>Échap</kbd></button>
     </div>
@@ -369,6 +413,11 @@ body.touch{padding-block:8px}
         <div class="row"><label class="chk"><input type="checkbox" id="onlyDiff"> Montrer seulement les octets différents</label><span class="status" id="cmpStatus"></span></div>
         <div class="scroll"><table class="dump" id="cmpDump"></table></div>
         <div class="scroll"><table class="det" id="cmpTable"></table></div>
+      </section>
+
+      <section class="pane" id="tab-ret" hidden>
+        <p class="status">Ce qu'il faut retenir de chaque gardienne, avec ce que tu as écrit. Une carte s'ouvre quand tu passes la gardienne.</p>
+        <div class="retenir" id="retenir"></div>
       </section>
 
       <section class="pane" id="tab-mis" hidden>
@@ -412,6 +461,14 @@ const COSTUMES = ["un aventurier", "un chat", "un cochon", "un chien", "une bana
 const cv = document.getElementById("game");
 let ctx = cv.getContext("2d"); // "let" : on dessine parfois sur un calque (effet arc-en-ciel)
 const $ = (id) => document.getElementById(id);
+/* Adresse : ?raz efface la progression de ce navigateur (Chromebook partagé), ?prof ouvre les quatre arches (démonstration). */
+const URLQ = new URLSearchParams(location.search);
+const PROF_URL = URLQ.has("prof");
+if (URLQ.has("raz")) {
+  try { Object.keys(localStorage).filter((k) => k.startsWith("dko")).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* stockage bloqué */ }
+  URLQ.delete("raz");
+  try { history.replaceState(null, "", location.pathname + (URLQ.toString() ? "?" + URLQ : "") + location.hash); } catch (e) { /* rien */ }
+}
 
 /* ================= Stockage (navigateur de l'élève) ================= */
 const store = {
@@ -720,7 +777,7 @@ function applySave(b) {
 
 /* ================= Entrées clavier ================= */
 const keys = {};
-const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden;
+const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden;
 const CODES = { left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"], jump: ["Space", "ArrowUp", "KeyW"], shoot: ["KeyX", "KeyJ"], rocket: ["KeyC", "KeyK"] };
 const act = (a) => CODES[a].some((c) => keys[c]);
 let pressed = {};
@@ -1672,7 +1729,8 @@ function openExp(tab) {
 }
 function showTab(t) {
   document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t));
-  $("tab-edit").hidden = t !== "edit"; $("tab-cmp").hidden = t !== "cmp"; $("tab-mis").hidden = t !== "mis";
+  $("tab-edit").hidden = t !== "edit"; $("tab-cmp").hidden = t !== "cmp"; $("tab-mis").hidden = t !== "mis"; $("tab-ret").hidden = t !== "ret";
+  if (t === "ret") renderRetenir();
   if (t === "cmp") { fillSelects(); renderCompare(); }
   if (t === "mis") renderMissions();
 }
@@ -1921,6 +1979,18 @@ function renderMissions() {
     m.appendChild(d);
   });
 }
+function renderRetenir() {
+  const box = $("retenir"), syn = store.get(synKey(), {}) || {}; box.innerHTML = "";
+  for (const g of GUARDS) {
+    const c = document.createElement("div"), done = ctrlDone[g.n - 1]; c.className = "rc" + (done ? "" : " lock");
+    const h = document.createElement("h4"); h.textContent = tx("g." + g.n + ".nom"); c.appendChild(h);
+    const pp = document.createElement("p"); pp.textContent = done ? tx("g." + g.n + ".pros") : tx("ret.ferme", { n: g.n }); c.appendChild(pp);
+    if (done && syn[g.n]) {
+      const t = document.createElement("p"); t.className = "syn"; t.textContent = tx("ret.toi") + "\n" + syn[g.n]; c.appendChild(t);
+    }
+    box.appendChild(c);
+  }
+}
 function renderJournal() {
   const j = $("journal");
   j.textContent = skillsText() + "\n★ Succès : " + achText() + "\n" + visaText() + "\n" + (journal.length ? journal.join("\n") : "Carnet de route : vide. Les parchemins trouvés dans le jeu seront recopiés ici.");
@@ -1936,7 +2006,15 @@ function askName() {
   if (normName(v)) { pname = v; store.set("dko-name", pname); if (typeof loadCtrl === "function") loadCtrl(); return true; }
   toast("Écris d'abord ton prénom : il sert à calculer ton code visa."); $("pname").focus(); return false;
 }
-function startGame() { if (askName()) { newGame(); cv.focus(); } }
+const ficheKey = () => "dko-fiche-" + nameTag(pname);
+function needFiche(next) {
+  if (PROF_URL || store.get(ficheKey(), false)) { next(); return; }
+  $("mFiche").hidden = false; $("ficheGo").focus();
+  $("ficheGo").onclick = () => { store.set(ficheKey(), true); $("mFiche").hidden = true; next(); };
+}
+function ficheOuverte(f) { /* le suivi s'y accroche */ }
+document.querySelectorAll("#mFiche [data-fiche]").forEach((a) => a.addEventListener("click", () => ficheOuverte(a.dataset.fiche)));
+function startGame() { if (askName()) needFiche(() => { newGame(); cv.focus(); }); }
 $("pname").value = pname;
 $("phone").hidden = !TOUCH;
 $("bStart").onclick = startGame;
@@ -2041,7 +2119,7 @@ function tutoStart() {
 function tutoStop() {
   tuto.on = false; clearInterval(tuto.timer); tutoHi(null); $("tuto").hidden = true; cv.focus();
 }
-$("bTuto").onclick = tutoStart; $("bTutoT").onclick = tutoStart;
+$("bTuto").onclick = $("bTutoT").onclick = () => { if (state === "title" && !askName()) return; needFiche(tutoStart); };
 $("tutoQuit").onclick = tutoStop; $("tutoNext").onclick = tutoStop;
 
 /* ================= Page enseignant (#prof) ================= */
@@ -2080,12 +2158,12 @@ window.dkoVisa = visaFor;
    et bloque quelques secondes sur l'explication. Les cas sont tirés au hasard et calculés par le jeu. */
 const GUARDS = [{ n: 1, x: 58 }, { n: 2, x: 158 }, { n: 3, x: 202 }, { n: 4, x: 258 }];
 const ctrlKey = () => "dko-ctrl-" + nameTag(pname);
-let ctrlDone = store.get(ctrlKey(), [false, false, false, false]);
+let ctrlDone = PROF_URL ? [true, true, true, true] : store.get(ctrlKey(), [false, false, false, false]);
 /* Ce que l'élève a déjà fait devant chaque gardienne (série, réponses, question en cours, attente) :
    gardé quand il ferme la fenêtre ou recharge la page, effacé quand la gardienne est passée. */
 const memKey = () => "dko-ctrlmem-" + nameTag(pname);
 let ctrlMem = store.get(memKey(), {}) || {};
-function loadCtrl() { ctrlDone = store.get(ctrlKey(), [false, false, false, false]); ctrlMem = store.get(memKey(), {}) || {}; }
+function loadCtrl() { ctrlDone = PROF_URL ? [true, true, true, true] : store.get(ctrlKey(), [false, false, false, false]); ctrlMem = store.get(memKey(), {}) || {}; }
 const ctrlBits = () => ctrlDone.reduce((a, d, i) => a | (d ? 1024 << i : 0), 0);
 const ctrl = { open: false, g: 0, serie: 0, q: null, last: null, lock: 0, test: false, sid: 0 };
 
@@ -2109,6 +2187,18 @@ txDef("Gardiens des arches", {
   "ctrl.passer": "Passer l'arche",
   "ctrl.quitter": "Revenir plus tard",
   "ctrl.deja": "Tes réponses précédentes",
+  "g.1.pros": "Ta partie est enregistrée dans un fichier : une suite d'octets. Comparer deux fichiers pour voir les octets qui changent, les informaticiens le font tous les jours avec un outil de comparaison (on dit un « diff »).",
+  "g.2.pros": "Chaque case du fichier est un octet. Son numéro s'appelle l'adresse (en anglais « offset »). Un éditeur hexadécimal montre les octets case par case, comme ton explorateur.",
+  "g.3.pros": "Un octet, c'est 8 bits : de 0 à 255, soit de 00 à FF en hexadécimal. Un chiffre hexa vaut 4 bits. Une valeur plus grande que prévu s'appelle un dépassement : un programme sérieux le vérifie, comme ta bourse.",
+  "g.4.pros": "Pour dépasser 255, on prend deux octets. Le premier compte les paquets de 256 : c'est l'octet de poids fort. Le second est l'octet de poids faible. Deux octets vont jusqu'à 65 535 (FF FF).",
+  "syn.titre": "Ta synthèse, avec tes mots (2 à 4 lignes) :",
+  "syn.q1": "Qu'est-ce que je viens de comprendre ?",
+  "syn.q2": "Que se passerait-il si je ne le savais pas ?",
+  "syn.q3": "Où trouve-t-on la même chose en vrai, hors du jeu ?",
+  "syn.court": "Encore {n} caractères au moins avant de passer l'arche.",
+  "syn.ok": "Ta synthèse sera gardée dans l'onglet À retenir.",
+  "ret.ferme": "Passe la gardienne {n} pour ouvrir cette carte.",
+  "ret.toi": "Ce que tu as écrit :",
   "ctrl.ta": "Ta réponse : {r}",
   "ctrl.num": "Question {n}",
   "ctrl.prochaine": "La prochaine question arrive...",
@@ -2461,13 +2551,36 @@ function answerQ(k, btn) {
   if (m.hist.length > 12) m.hist = m.hist.slice(-12);
   m.cur = null; m.serie = ctrl.serie;
   if (ok && ctrl.serie >= 3) {
-    if (!ctrl.test) { ctrlDone[ctrl.g - 1] = true; store.set(ctrlKey(), ctrlDone); delete ctrlMem[ctrl.g]; saveMem(); }
-    $("ctrlIntro").textContent = tx("g." + ctrl.g + ".bravo");
-    $("ctrlPass").hidden = false; $("ctrlPass").focus();
+    m.won = true; saveMem();
+    showWin();
     return;
   }
   m.lock = Date.now() + (ok ? 1800 : 5000); m.wrong = !ok; saveMem();
   waitThen(m.lock, !ok);
+}
+/* Après 3 bonnes réponses : le mot des pros, puis la synthèse de l'élève. L'arche s'ouvre quand elle est écrite. */
+const SYN_MIN = 40;
+const synKey = () => "dko-synth-" + nameTag(pname);
+function showWin() {
+  const m = gm();
+  $("ctrlIntro").textContent = tx("g." + ctrl.g + ".bravo");
+  $("ctrlPros").textContent = tx("g." + ctrl.g + ".pros");
+  $("ctrlSynL").textContent = tx("syn.titre");
+  $("ctrlSynQ").innerHTML = "";
+  for (const k of ["syn.q1", "syn.q2", "syn.q3"]) { const li = document.createElement("li"); li.textContent = tx(k); $("ctrlSynQ").appendChild(li); }
+  $("ctrlSyn").value = m.draft || "";
+  $("ctrlWin").hidden = false; $("ctrlPass").hidden = false;
+  synCheck();
+  const bx = $("ctrl").querySelector(".box"); setTimeout(() => { bx.scrollTop = bx.scrollHeight; $("ctrlSyn").focus(); }, 50);
+}
+function synCheck() {
+  const n = $("ctrlSyn").value.trim().length, okk = ctrl.test || n >= SYN_MIN;
+  $("ctrlPass").disabled = !okk;
+  $("ctrlSynFb").textContent = okk ? tx("syn.ok") : tx("syn.court", { n: SYN_MIN - n });
+}
+$("ctrlSyn").addEventListener("input", () => { const m = gm(); m.draft = $("ctrlSyn").value; saveMem(); synCheck(); });
+function synthDone(g, text) {
+  const all = store.get(synKey(), {}) || {}; all[g] = text; store.set(synKey(), all);
 }
 function openCtrl(n, test) {
   Object.assign(ctrl, { open: true, g: n, serie: 0, q: null, last: null, lock: 0, test: !!test, sid: ctrl.sid + 1, tmem: null });
@@ -2480,7 +2593,9 @@ function openCtrl(n, test) {
   $("ctrlQuit").textContent = tx("ctrl.quitter");
   $("ctrl").hidden = false;
   clearQ(); renderHist();
-  if (m.cur) showQ(m.cur);
+  $("ctrlWin").hidden = true; $("ctrlPass").disabled = false;
+  if (m.won) { renderHist(); showWin(); }
+  else if (m.cur) showQ(m.cur);
   else if (m.lock > Date.now()) { $("ctrlNum").textContent = tx("ctrl.prochaine"); $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie }); waitThen(m.lock, m.wrong); }
   else nextQ();
 }
@@ -2492,9 +2607,18 @@ function closeCtrl() {
   cv.focus();
 }
 $("ctrlQuit").onclick = closeCtrl;
-$("ctrlPass").onclick = () => { closeCtrl(); renderJournal(); };
+$("ctrlPass").onclick = () => {
+  if ($("ctrlPass").disabled) return;
+  if (!ctrl.test) {
+    const g = ctrl.g, text = $("ctrlSyn").value.trim();
+    ctrlDone[g - 1] = true; store.set(ctrlKey(), ctrlDone); delete ctrlMem[g]; saveMem();
+    synthDone(g, text);
+  }
+  closeCtrl(); renderJournal();
+};
 addEventListener("keydown", (e) => {
   if (!ctrl.open || $("ctrl").hidden) return;
+  if (e.target && e.target.closest && e.target.closest("textarea,input")) return;
   const n = Number(e.key);
   if (n >= 1 && n <= 4) { const b = $("ctrlCh").querySelectorAll("button")[n - 1]; if (b && !b.disabled) b.click(); }
 });
@@ -2560,7 +2684,7 @@ function renderProfQ() {
   for (const n of [1, 2, 3, 4]) {
     const h = document.createElement("h3"); h.textContent = tx("g." + n + ".nom"); box.appendChild(h);
     const tb = document.createElement("button"); tb.textContent = "Essayer ce gardien"; tb.onclick = () => { $("profQuit").click(); openCtrl(n, true); }; box.appendChild(tb);
-    for (const k of ["nom", "intro", "bravo"]) box.appendChild(txField("g." + n + "." + k, k === "nom" ? "Nom" : k === "intro" ? "Ce qu'elle dit d'abord" : "Ce qu'elle dit quand c'est réussi"));
+    for (const k of ["nom", "intro", "bravo", "pros"]) box.appendChild(txField("g." + n + "." + k, k === "nom" ? "Nom" : k === "intro" ? "Ce qu'elle dit d'abord" : k === "bravo" ? "Ce qu'elle dit quand c'est réussi" : "Le mot des pros (aussi dans À retenir)"));
     for (const q of QUESTIONS.filter((q) => q.g === n).sort((a, b) => a.tier - b.tier)) {
       const c = document.createElement("div"); c.className = "qcard";
       const t = document.createElement("h4"); t.textContent = "Niveau " + q.tier + " · " + q.id; c.appendChild(t);
@@ -2577,7 +2701,7 @@ function renderProfQ() {
       box.appendChild(c);
     }
   }
-  for (const id of ["ctrl.serie", "ctrl.juste", "ctrl.faux", "ctrl.attends", "ctrl.passer", "ctrl.quitter", "ctrl.deja", "ctrl.ta", "ctrl.num", "ctrl.prochaine"]) box.appendChild(txField(id, "Fenêtre du gardien"));
+  for (const id of ["ctrl.serie", "ctrl.juste", "ctrl.faux", "ctrl.attends", "ctrl.passer", "ctrl.quitter", "ctrl.deja", "ctrl.ta", "ctrl.num", "ctrl.prochaine", "syn.titre", "syn.q1", "syn.q2", "syn.q3", "syn.court", "syn.ok", "ret.ferme", "ret.toi"]) box.appendChild(txField(id, "Fenêtre du gardien"));
 }
 function renderProfTx() {
   const box = $("profTx"), f = $("profTxFind").value.trim().toLowerCase(); box.innerHTML = "";
@@ -2677,6 +2801,9 @@ if (SV && SV.actif) {
       resume: "Gardienne " + g + ", question de niveau " + tier + " : " + (k === 1 ? "juste" : "faux") + " (série " + ctrl.serie + "/3)", qcm });
     if (k === 1 && ctrl.serie >= 3) ev("reussite", { niveau: "g" + g, quoi: "gardienne passée", resume: "Gardienne " + g + " passée" });
   };
+  const synthDone0 = synthDone;
+  synthDone = (g, text) => { synthDone0(g, text); ev("synthese", { niveau: "g" + g, quoi: "synthèse", resume: ("Synthèse après la gardienne " + g + " : " + text).slice(0, 700) }); };
+  ficheOuverte = (f) => ev("document", { fichier: f, titre: "Fiche " + f });
   const killDragon0 = killDragon, killTitan0 = killTitan, win0 = win;
   killDragon = () => { killDragon0(); ev("reussite", { niveau: "antre", resume: "Dragon vaincu (roquettes : " + rockets + ")" }); };
   killTitan = () => { killTitan0(); ev("reussite", { niveau: "arene", resume: "Titan vaincu (munitions : " + ammo + ", vies : " + lives + ")" }); };
