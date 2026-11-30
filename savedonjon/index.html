@@ -191,6 +191,7 @@ body.touch{padding-block:8px}
       <button id="bExp" class="primary" title="Touche E">Explorateur de fichiers <kbd>E</kbd></button>
       <button id="bTuto">Tutoriel</button>
       <button id="bSound" aria-pressed="true">Son : oui</button>
+      <button id="bPad" aria-pressed="false">Boutons à l'écran : non</button>
     </div>
   </div>
 
@@ -721,9 +722,26 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 const wasPressed = (a) => CODES[a].some((c) => pressed[c]);
-const TOUCH = (() => { try { return /[?&]tactile/.test(location.search) || (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches); } catch (e) { return false; } })();
-if (TOUCH) {
-  document.documentElement.classList.add("touch"); document.body.classList.add("touch");
+/* Écran tactile : détection large (Firefox Android annonce parfois aussi un pointeur fin),
+   et un bouton en haut pour forcer oui ou non, retenu dans ce navigateur. */
+const TOUCH_AUTO = (() => {
+  try {
+    if (/[?&]tactile/.test(location.search)) return true;
+    const mm = (q) => matchMedia(q).matches;
+    return mm("(pointer: coarse)") || ((navigator.maxTouchPoints > 0 || "ontouchstart" in window) && (mm("(hover: none)") || Math.min(screen.width, screen.height) < 820));
+  } catch (e) { return false; }
+})();
+let TOUCH = TOUCH_AUTO;
+try { const v = localStorage.getItem("dko-pad"); if (v === "1") TOUCH = true; if (v === "0") TOUCH = false; } catch (e) { /* stockage bloqué */ }
+function setTouch(on) {
+  TOUCH = on;
+  document.documentElement.classList.toggle("touch", on); document.body.classList.toggle("touch", on);
+  const b = $("bPad"); if (b) { b.textContent = "Boutons à l'écran : " + (on ? "oui" : "non"); b.setAttribute("aria-pressed", on); }
+  const ph = $("phone"); if (ph) ph.hidden = !on;
+}
+$("bPad").onclick = () => { setTouch(!TOUCH); try { localStorage.setItem("dko-pad", TOUCH ? "1" : "0"); } catch (e) { /* rien */ } $("bPad").blur(); };
+setTouch(TOUCH);
+{
   document.querySelectorAll("#pad [data-k]").forEach((b) => {
     const code = b.dataset.k;
     const off = () => { keys[code] = false; b.classList.remove("on"); };
@@ -1898,7 +1916,7 @@ function askName() {
 }
 function startGame() { if (askName()) { newGame(); cv.focus(); } }
 $("pname").value = pname;
-if (TOUCH) $("phone").hidden = false;
+$("phone").hidden = !TOUCH;
 $("bStart").onclick = startGame;
 $("bRestart").onclick = newGame; $("bRestart2").onclick = newGame;
 $("bLoadT").onclick = () => openExp(); $("bLoadO").onclick = () => openExp(); $("bExpW").onclick = () => openExp();
