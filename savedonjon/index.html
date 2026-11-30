@@ -294,7 +294,7 @@ body.touch{padding-block:8px}
     <p id="ctrlFb" aria-live="polite"></p>
     <p id="ctrlSerie"></p>
     <div id="ctrlWin" hidden>
-      <div class="pros"><h4>Le mot des pros</h4><p id="ctrlPros"></p></div>
+      <div class="pros"><h4>Le jargon des pros</h4><p id="ctrlPros"></p></div>
       <label for="ctrlSyn" id="ctrlSynL"></label>
       <ul id="ctrlSynQ"></ul>
       <textarea id="ctrlSyn" maxlength="600" autocomplete="off"></textarea>
@@ -2558,7 +2558,7 @@ function answerQ(k, btn) {
   m.lock = Date.now() + (ok ? 1800 : 5000); m.wrong = !ok; saveMem();
   waitThen(m.lock, !ok);
 }
-/* Après 3 bonnes réponses : le mot des pros, puis la synthèse de l'élève. L'arche s'ouvre quand elle est écrite. */
+/* Après 3 bonnes réponses : le jargon des pros, puis la synthèse de l'élève. L'arche s'ouvre quand elle est écrite. */
 const SYN_MIN = 40;
 const synKey = () => "dko-synth-" + nameTag(pname);
 function showWin() {
@@ -2684,7 +2684,7 @@ function renderProfQ() {
   for (const n of [1, 2, 3, 4]) {
     const h = document.createElement("h3"); h.textContent = tx("g." + n + ".nom"); box.appendChild(h);
     const tb = document.createElement("button"); tb.textContent = "Essayer ce gardien"; tb.onclick = () => { $("profQuit").click(); openCtrl(n, true); }; box.appendChild(tb);
-    for (const k of ["nom", "intro", "bravo", "pros"]) box.appendChild(txField("g." + n + "." + k, k === "nom" ? "Nom" : k === "intro" ? "Ce qu'elle dit d'abord" : k === "bravo" ? "Ce qu'elle dit quand c'est réussi" : "Le mot des pros (aussi dans À retenir)"));
+    for (const k of ["nom", "intro", "bravo", "pros"]) box.appendChild(txField("g." + n + "." + k, k === "nom" ? "Nom" : k === "intro" ? "Ce qu'elle dit d'abord" : k === "bravo" ? "Ce qu'elle dit quand c'est réussi" : "Le jargon des pros (aussi dans À retenir)"));
     for (const q of QUESTIONS.filter((q) => q.g === n).sort((a, b) => a.tier - b.tier)) {
       const c = document.createElement("div"); c.className = "qcard";
       const t = document.createElement("h4"); t.textContent = "Niveau " + q.tier + " · " + q.id; c.appendChild(t);
