@@ -154,6 +154,28 @@ label.chk input{width:auto}
 #egg{display:flex;flex-direction:column;align-items:center;gap:8px}
 #egg img{max-height:42vh;max-width:min(420px,80%);border-radius:10px;border:4px solid transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#004dff,#750787) border-box;animation:eggIn 1s cubic-bezier(.2,1.6,.4,1) both, eggWag 1.6s 1s ease-in-out infinite}
 #egg p{max-width:46ch}
+/* Téléphone ou tablette : boutons sur l'écran, jeu calé sur la hauteur */
+#pad{display:none}
+.touch{touch-action:manipulation}
+.touch.playing #pad{display:flex}
+#pad{position:fixed;left:0;right:0;bottom:0;z-index:40;justify-content:space-between;align-items:flex-end;padding:0 max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));pointer-events:none}
+#pad .grp{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+#pad button{width:68px;height:68px;border-radius:50%;padding:0;font:700 15px var(--f-body);background:rgba(28,37,64,.55);border:2px solid rgba(231,236,247,.45);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad button.big{width:84px;height:84px;font-size:17px;background:rgba(255,191,71,.35);border-color:var(--accent)}
+#pad .arr{font-size:26px}
+#pad button.on{background:var(--accent);color:var(--accent-ink)}
+.touch .help{display:none}
+body.touch{padding-block:8px}
+.touch h1{font-size:20px}.touch h1 small{display:none}
+.touch .wrap{gap:6px}.touch .top{flex-wrap:nowrap;gap:8px}.touch .top .btns{flex-wrap:nowrap;gap:5px}.touch .top button,.touch .top .btn{padding:5px 8px;font-size:12px;white-space:nowrap}.touch .top kbd{display:none}
+@media (max-width:700px){.touch .top{flex-wrap:wrap}.touch .top .btns{flex-wrap:wrap}}
+.touch .stage{width:min(100%,calc((100dvh - 64px) * 960 / 544));margin:0 auto}
+.touch .overlay{overflow:auto;justify-content:flex-start;gap:8px;padding:10px}
+.touch .overlay h2{font-size:24px}
+.touch .overlay p{font-size:13px}
+.touch #tuto{top:8px;bottom:auto;max-height:45vh}
+.touch .toast{bottom:auto;top:10px}
+@media (orientation:portrait){#pad .grp{gap:6px}#pad button{width:56px;height:56px;font-size:13px}#pad button.big{width:70px;height:70px;font-size:15px}}
 @keyframes eggIn{from{transform:scale(0) rotate(-20deg)}to{transform:scale(1) rotate(0)}}
 @keyframes eggWag{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 @media (prefers-reduced-motion:reduce){#egg img{animation:none}}
@@ -177,7 +199,7 @@ label.chk input{width:auto}
     <div class="overlay" id="ovTitle">
       <h2>Le Donjon des Octets</h2>
       <p>Traverse la prairie, survis au Couloir Maudit, bats le dragon et le titan, puis trouve le trésor royal. Spoiler : sans éditer ta sauvegarde, c'est impossible.</p>
-      <p id="phone" hidden>Sur téléphone ou tablette, le jeu ne marche pas : il faut un clavier. Prends la <a href="fiches/Donjon_des_Octets_sans_ordinateur.pdf" target="_blank" rel="noopener">fiche sans ordinateur</a>.</p>
+      <p id="phone" hidden>Sur téléphone : tourne-le en largeur. Les boutons du jeu apparaissent sur l'écran. Sauvegarder et l'explorateur sont en haut.</p>
       <label class="pname" for="pname">Ton prénom : <input id="pname" maxlength="24" autocomplete="off" placeholder="ex. Léa"></label>
       <div class="btns"><button class="primary" id="bTutoT">Tutoriel : sauvegarder et modifier</button><button id="bStart">Nouvelle partie <kbd>Entrée</kbd></button><button id="bLoadT">Charger une sauvegarde</button><label class="btn" for="fileGame">Charger un fichier…</label></div>
       <p class="fiches">Fiches : séance 1, prise en main (<a href="fiches/Donjon_des_Octets_seance1.pdf" target="_blank" rel="noopener">PDF</a> · <a href="fiches/Donjon_des_Octets_seance1_ecran.docx" download>Word</a>) · séance 2, l'hexa à l'épreuve (<a href="fiches/Donjon_des_Octets_seance2.pdf" target="_blank" rel="noopener">PDF</a> · <a href="fiches/Donjon_des_Octets_seance2_ecran.docx" download>Word</a>) · <a href="fiches/Donjon_des_Octets_sans_ordinateur.pdf" target="_blank" rel="noopener">sans ordinateur (PDF)</a></p>
@@ -198,6 +220,11 @@ label.chk input{width:auto}
       </div>
       <div class="btns"><button class="primary" id="bRestart2">Rejouer</button><button id="bExpW">Ouvrir l'explorateur</button></div>
     </div>
+  </div>
+
+  <div id="pad" aria-hidden="true">
+    <div class="grp"><button data-k="ArrowLeft" class="arr">◀</button><button data-k="ArrowRight" class="arr">▶</button></div>
+    <div class="grp"><button data-k="KeyC">Bazooka</button><button data-k="KeyX">Tir</button><button data-k="Space" class="big">Saut</button></div>
   </div>
 
   <div class="help">
@@ -694,6 +721,23 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 const wasPressed = (a) => CODES[a].some((c) => pressed[c]);
+const TOUCH = (() => { try { return /[?&]tactile/.test(location.search) || (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches); } catch (e) { return false; } })();
+if (TOUCH) {
+  document.documentElement.classList.add("touch"); document.body.classList.add("touch");
+  document.querySelectorAll("#pad [data-k]").forEach((b) => {
+    const code = b.dataset.k;
+    const off = () => { keys[code] = false; b.classList.remove("on"); };
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (isModal() || state !== "play") return;
+      try { b.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+      if (!keys[code]) pressed[code] = true;
+      keys[code] = true; b.classList.add("on");
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => b.addEventListener(t, off));
+    b.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
+}
 
 /* ================= Physique ================= */
 function solidAt(tx, ty) {
@@ -769,6 +813,7 @@ function gameOver(text) {
 function setState(s) {
   state = s;
   $("ovTitle").hidden = s !== "title"; $("ovOver").hidden = s !== "over"; $("ovWin").hidden = s !== "win";
+  document.body.classList.toggle("playing", s === "play");
 }
 
 /* ================= Mise à jour ================= */
@@ -1853,7 +1898,7 @@ function askName() {
 }
 function startGame() { if (askName()) { newGame(); cv.focus(); } }
 $("pname").value = pname;
-try { if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches) $("phone").hidden = false; } catch (e) {}
+if (TOUCH) $("phone").hidden = false;
 $("bStart").onclick = startGame;
 $("bRestart").onclick = newGame; $("bRestart2").onclick = newGame;
 $("bLoadT").onclick = () => openExp(); $("bLoadO").onclick = () => openExp(); $("bExpW").onclick = () => openExp();
