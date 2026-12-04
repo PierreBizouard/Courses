@@ -14,7 +14,7 @@ Le corrigé n'est pas dans ce dossier : il est destiné aux élèves.
 Adresses utiles (à ajouter à la fin de l'adresse du jeu)
 - ?prof : demande le mot de passe du professeur, puis : tous les niveaux ouverts, la page « Tous les QCM », et le crayon « Corriger les textes » (en bas à droite) pour corriger les textes du jeu puis exporter le fichier de corrections.
 - ?qcm : le QCM à chaque niveau réussi, même avec ?prof (pour tester).
-- ?raz : efface la progression enregistrée sur ce poste.
+- ?raz : efface la progression enregistrée sur ce poste (niveaux, QCM en cours, jokers, cadres rouges des nouveaux réglages).
 - ?sanspub : passe la publicité de 1977.
-- ?stop : variante du niveau 3 avec deux lettres à la suite,
-  pour découvrir le bit de stop (à essayer).
+- ?sansstop : l'ancien niveau 3, sans sa deuxième partie
+  (G puis Y dans le même envoi, où l'élève découvre le bit de stop).
