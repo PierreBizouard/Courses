@@ -186,6 +186,26 @@ label.chk input{width:auto}
 #bilan .txf textarea.chg{outline:2px solid #e0a100}#bilan .txf textarea.bad{outline:2px solid #b3261e}
 #bilan .txf button{align-self:flex-start;font-size:12px;padding:3px 8px}
 @media print{body>*:not(#bilan){display:none!important}#bilan{position:static;background:#fff;padding:0;overflow:visible}#bilan .in{border:0;padding:0}#bilan .top,#bilan .noprint{display:none!important}#bilan details{display:block}#bilan details>*{display:block}}
+/* Correction collective (#correction) : une question à la fois, pour le vidéoprojecteur */
+#corr{position:fixed;inset:0;z-index:215;background:#e9edf3;overflow:auto;padding:16px;color-scheme:light;color:#1d2433;
+  --panel:#fff;--panel2:#f6f7f9;--ink:#1d2433;--muted:#5b6476;--line:#c8ceda;--accent:#1f5fbf;--ok:#1a7f37;--diff:#b3261e}
+#corr .in{max-width:1100px;margin:0 auto;background:#fff;border-top:6px solid #1f5fbf;border-radius:12px;padding:18px 24px;display:flex;flex-direction:column;gap:12px}
+#corr .top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#corr button{background:#fff;color:#1d2433;border:1px solid #c8ceda;font-size:16px;padding:8px 14px}
+#corr button.primary{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+#corr button[aria-pressed="true"]{background:#dbe6fb;border-color:#1f5fbf;font-weight:700}
+#corr .where{font-family:var(--f-display);font-size:22px;color:#1f5fbf;margin:0}
+#corr .qq{font-size:26px;font-weight:600;line-height:1.35;margin:0}
+#corr .cdump{font-size:18px}
+#corr .ch{display:flex;flex-direction:column;gap:10px}
+#corr .c{border:2px solid #c8ceda;border-radius:10px;padding:12px 16px;font-size:23px;line-height:1.35}
+#corr .c .w{display:none;font-size:18px;color:#5b6476;margin-top:6px}
+#corr.rev .c .w{display:block}
+#corr.rev .c.ok{border-color:#1a7f37;background:#eaf6ec}
+#corr.rev .c.ok .w{color:#1a5e2b}
+#corr.rev .c.ko{opacity:.85}
+#corr .nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#corr .note{font-size:14px;color:#5b6476}
 /* Page cours (#cours) : le cours de l'activité et le « À retenir » des gardiennes passées */
 #cours{position:fixed;inset:0;z-index:205;background:#e9edf3;overflow:auto;padding:20px 16px;color-scheme:light;color:#1d2433;
   --panel:#fff;--panel2:#f6f7f9;--ink:#1d2433;--muted:#5b6476;--line:#c8ceda;--accent:#1f5fbf}
@@ -352,6 +372,19 @@ body.touch{padding-block:8px}
   </div>
 </div>
 
+<!-- Correction collective : index.html#correction (bouton aussi sur la page bilan) -->
+<div id="corr" hidden>
+  <div class="in">
+    <div class="top"><button class="primary" id="corrBack">Retour</button><span class="note">Gardienne :</span><span id="corrG"></span></div>
+    <p class="where" id="corrWhere"></p>
+    <div id="corrDump"></div>
+    <p class="qq" id="corrQ"></p>
+    <div class="ch" id="corrCh"></div>
+    <div class="nav"><button id="corrPrev">◀ Précédente</button><button class="primary" id="corrRev">Montrer la réponse</button><button id="corrNext">Suivante ▶</button>
+      <span class="note">Clavier : flèches gauche et droite, Espace pour la réponse. Mêmes questions, mêmes nombres et mêmes lettres que dans le jeu des élèves.</span></div>
+  </div>
+</div>
+
 <!-- Page cours : index.html#cours (aussi le bouton Cours en haut) -->
 <div id="cours" hidden>
   <div class="in">
@@ -413,9 +446,9 @@ body.touch{padding-block:8px}
 <!-- Page bilan : index.html#bilan (réponses des gardiennes, à retenir). Avec le mot de passe prof : textes modifiables -->
 <div id="bilan" hidden>
   <div class="in">
-    <div class="top"><button class="primary" id="bilanBack">Retour au jeu</button><button id="bilanPrint">Imprimer</button><button id="bilanEdit" hidden>Modifier les textes</button><button id="bilanEx">Autres exemples</button></div>
+    <div class="top"><button class="primary" id="bilanBack">Retour au jeu</button><button id="bilanPrint">Imprimer</button><button id="bilanEdit" hidden>Modifier les textes</button><button id="bilanEx">Correction en classe</button></div>
     <h2>Le Donjon des Octets : le bilan</h2>
-    <p>Pour chaque gardienne : le jargon des pros, puis toutes ses questions avec la bonne réponse et pourquoi. Les nombres des questions changent à chaque partie : ici, un exemple.</p>
+    <p>Pour chaque gardienne : le jargon des pros, puis ses trois questions dans l'ordre du jeu, avec la bonne réponse et pourquoi. Toute la classe a eu les mêmes questions, avec les mêmes nombres et les mêmes lettres.</p>
     <p class="note noprint" id="bilanProf" hidden></p>
     <div id="bilanBody"></div>
   </div>
@@ -429,7 +462,7 @@ body.touch{padding-block:8px}
     <p id="profPwMsg"></p>
   </div>
   <div class="in" id="profMain" hidden>
-    <div class="tabsP" role="tablist"><button data-pt="codes" aria-selected="true">Codes visa</button><button data-pt="questions" aria-selected="false">Questions des gardiens</button><button data-pt="textes" aria-selected="false">Textes du jeu</button><button id="profExport">Exporter mes corrections</button><button id="profBilan">Page bilan (à donner à la fin)</button></div>
+    <div class="tabsP" role="tablist"><button data-pt="codes" aria-selected="true">Codes visa</button><button data-pt="questions" aria-selected="false">Questions des gardiens</button><button data-pt="textes" aria-selected="false">Textes du jeu</button><button id="profExport">Exporter mes corrections</button><button id="profBilan">Page bilan (à donner à la fin)</button><button id="profCorr">Correction en classe</button></div>
     <section id="pt-questions" hidden><p>Chaque gardien pose des questions de plus en plus difficiles : la 1re bonne réponse vient du niveau 1, la 2e du niveau 2, la 3e du niveau 3. Le premier choix (✓) est le bon ; le jeu mélange les choix. Les mots entre accolades sont mis par le jeu : garde-les. Une correction s'applique tout de suite dans ce navigateur (les panneaux du décor : à la prochaine partie) ; pour la classe, exporte le fichier et donne-le à Claude.</p><div id="profQ"></div></section>
     <section id="pt-textes" hidden><p>Les corrections s'appliquent dans ce navigateur ; les panneaux du décor changent à la prochaine partie. Pour la classe, exporte le fichier et donne-le à Claude.</p><p><input id="profTxFind" placeholder="Chercher un mot…" style="width:16em"></p><div id="profTx"></div></section>
     <section id="pt-codes">
@@ -902,7 +935,7 @@ function applySave(b) {
 
 /* ================= Entrées clavier ================= */
 const keys = {};
-const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden || !$("bilan").hidden || !$("cours").hidden;
+const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden || !$("bilan").hidden || !$("cours").hidden || !$("corr").hidden;
 const CODES = { left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"], jump: ["Space", "ArrowUp", "KeyW"], shoot: ["KeyX", "KeyJ"], rocket: ["KeyC", "KeyK"] };
 const act = (a) => CODES[a].some((c) => keys[c]);
 let pressed = {};
@@ -2302,7 +2335,8 @@ window.dkoVisa = visaFor;
    (la 1re vient du niveau 1, la 2e du niveau 2, la 3e du niveau 3). Choix repérés A, B, C, D (docs/PEDAGOGIE.md).
    Une erreur bloque quelques secondes sur l'explication du choix fait, puis repose la même question,
    les choix dans un autre ordre ; les bonnes réponses déjà données restent acquises.
-   Les cas sont tirés au hasard et calculés par le jeu. */
+   L'ordre est fixe pour toute la classe (SEQ plus bas) : mêmes questions, mêmes nombres, mêmes lettres
+   au premier affichage. Le professeur corrige ensemble avec la page #correction. */
 const GUARDS = [{ n: 1, x: 58 }, { n: 2, x: 158 }, { n: 3, x: 202 }, { n: 4, x: 258 }];
 const ctrlKey = () => "dko-ctrl-" + nameTag(pname);
 let ctrlDone = PROF_URL ? [true, true, true, true] : store.get(ctrlKey(), [false, false, false, false]);
@@ -2357,12 +2391,21 @@ txDef("Gardiens : morceaux de réponses fabriqués par le jeu", {
   "ev.vie": "il a perdu une vie",
   "ev.caisse": "il a ramassé une caisse de munitions",
   "ev.pieces": "il a ramassé des pièces",
-  "ev.et": "{a} et {b}"
+  "ev.et": "{a} et {b}",
+  "ev.non.avance": "la case 05 (X) n'a pas changé : le héros n'a pas avancé.",
+  "ev.non.vie": "la case 07 (les vies) n'a pas changé : il n'a pas perdu de vie.",
+  "ev.non.caisse": "la case 09 (les munitions) n'a pas changé : il n'a pas ramassé de caisse.",
+  "ev.non.pieces": "la case 0C (les pièces) n'a pas changé : il n'a pas ramassé de pièces.",
+  "ev.oui.avance": "la case 05 (X) a changé : le héros a avancé.",
+  "ev.oui.vie": "la case 07 (les vies) a baissé : il a perdu une vie.",
+  "ev.oui.caisse": "la case 09 (les munitions) a augmenté : il a ramassé une caisse.",
+  "ev.oui.pieces": "la case 0C (les pièces) a augmenté : il a ramassé des pièces."
 });
 
 /* Questions. c1 est toujours le bon choix (le jeu mélange l'affichage). w1 s'affiche après une bonne réponse,
    w2 à w4 après le choix faux correspondant. gen() fabrique les valeurs et les lignes d'octets montrées. */
 const QUESTIONS = [];
+const LETTRES = ["A", "B", "C", "D"];
 function Q(id, g, tier, t, gen) {
   QUESTIONS.push({ id, g, tier, gen: gen || (() => ({ v: {} })) });
   const o = {};
@@ -2370,8 +2413,15 @@ function Q(id, g, tier, t, gen) {
   for (let k = 1; k <= 4; k++) { o["q." + id + ".c" + k] = t[k]; o["q." + id + ".w" + k] = t[k + 4]; }
   txDef("Gardien " + g + ", niveau " + tier + " (" + id + ")", o);
 }
-const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
+/* Hasard reproductible : avec une graine, toute la classe obtient les mêmes nombres. Sans graine, vrai hasard. */
+let rngS = 0;
+function rnd() {
+  if (!rngS) return Math.random();
+  rngS = (rngS + 0x6D2B79F5) | 0; let t = Math.imul(rngS ^ (rngS >>> 15), 1 | rngS);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const pick = (a) => a[Math.floor(rnd() * a.length)];
 function fakeSave(o) {
   const b = new Array(32).fill(0);
   Object.assign(b, { 0: 0x44, 1: 0x4F, 2: 2, 3: 1, 4: 6, 5: 10, 6: 13, 7: 5, 8: 0, 9: 20, 10: 0, 11: 0, 12: 0, 13: 0, 14: 45, 16: 100, 22: 0x81, 23: 0x48 });
@@ -2409,7 +2459,7 @@ Q("m7", 1, 1, ["Que fait la touche P (Sauvegarder) ?",
   "Elle recommence la partie.",
   "Elle remet la dernière sauvegarde.",
   "Oui : la partie, qui est en mémoire, devient un fichier que l'on garde.",
-  "Non : le jeu continue. P écrit un fichier.",
+  "Le jeu attend pendant que tu choisis le nom du fichier, mais ce n'est pas le rôle de P : elle sert à écrire la partie dans un fichier.",
   "Non : rien ne change dans la partie, un fichier est créé.",
   "Ça, c'est charger : c'est l'autre sens."]);
 Q("m4", 1, 2, ["Dans l'onglet Comparer, que veut dire une case rouge ?",
@@ -2437,7 +2487,7 @@ Q("s1", 1, 2, ["Avant que tu sauvegardes, où est rangée la partie en cours ?",
   "Sur un serveur du lycée.",
   "Oui : la mémoire vive est rapide mais elle s'efface. Le fichier, lui, est dans le stockage et il reste.",
   "debut.sav garde seulement le début du jeu. La partie qui avance est en mémoire.",
-  "Le jeu n'écrit dans le stockage que quand on sauvegarde.",
+  "Le jeu écrit un fichier seulement quand tu sauvegardes (et deux fois tout seul : debut.sav et portail_1.sav). Pas à chaque pas.",
   "Tout reste sur ton ordinateur, dans le navigateur."]);
 Q("s2", 1, 3, ["Tu ouvres ta sauvegarde avec un éditeur de texte, comme le Bloc-notes. Que vois-tu ?",
   "Surtout des signes bizarres, avec quelques lettres comme DO et ton prénom.",
@@ -2453,7 +2503,7 @@ Q("s3", 1, 3, ["Pourquoi le jeu n'écrit-il pas sa sauvegarde en texte, comme «
   "Les fichiers n'ont pas le droit de contenir du texte.",
   "Le binaire est plus facile à lire pour un humain.",
   "Un fichier texte ne peut pas contenir de chiffres.",
-  "Oui : « vies=5; » prend 7 octets, le binaire un seul. Et le jeu n'a rien à déchiffrer.",
+  "Oui : « vies=5; » prend 7 octets, le binaire un seul. Et la machine n'a rien à déchiffrer : elle sait que la case 07, ce sont les vies.",
   "Si : ton prénom est écrit en texte dans la sauvegarde (cases 18 à 1E).",
   "C'est l'inverse : le texte est plus facile pour nous, le binaire pour la machine.",
   "Un fichier texte peut contenir des chiffres, écrits comme des caractères."]);
@@ -2461,11 +2511,11 @@ Q("m6", 1, 3, ["Tu veux savoir à quoi sert la case 14. Quelle méthode te le di
   "Je note la valeur de la case 14, je la change, j'enregistre, je charge et j'observe ce qui change dans le jeu.",
   "Je change plusieurs cases au hasard, sans noter lesquelles, et je regarde ce qui se passe.",
   "Je mets FF dans toutes les cases du fichier.",
-  "Je compare debut.sav et portail_1.sav.",
+  "Je fais deux sauvegardes à 10 secondes d'écart, sans rien toucher, et je les compare.",
   "Oui : tu sais ce que tu as changé, donc tu sais ce qui a causé l'effet. Changer plusieurs cases à la fois marche aussi, à condition de noter chacune.",
   "Essayer est une bonne idée, mais sans noter tes changements, tu ne sauras pas quelle case a causé l'effet.",
   "Mettre FF dans une case pour voir, pourquoi pas. Mais dans toutes, la signature (cases 00 à 02) serait abîmée : le jeu refuserait le fichier.",
-  "Dans ces deux fichiers, la case 14 ne change pas : la comparaison ne t'apprend rien sur elle."]);
+  "Entre ces deux fichiers, seuls le temps et la dernière case changent : la case 14 reste pareille, tu n'apprends rien sur elle."]);
 Q("m3", 1, 3, ["Tu changes une case dans l'éditeur, puis tu fermes l'explorateur sans cliquer sur Enregistrer. Que devient le fichier ?",
   "Il n'a pas changé : la modification n'a pas été écrite.",
   "Il a changé tout seul.",
@@ -2506,12 +2556,12 @@ Q("r_nom", 2, 2, ["Voici la deuxième ligne d'une sauvegarde. Les cases 18 à 1E
 });
 Q("r_cmp", 2, 2, ["Entre la sauvegarde A et la sauvegarde B, qu'est-il arrivé ? (Le temps change toujours.)", "{ok}", "{f1}", "{f2}", "{f3}",
   "Oui : 05 = X, 07 = vies, 09 = munitions, 0C = pièces. Les cases rouges disent ce qui a changé.",
-  "Regarde quelles cases ont changé : 05 = X, 07 = vies, 09 = munitions, 0C = pièces.",
-  "Regarde quelles cases ont changé : 05 = X, 07 = vies, 09 = munitions, 0C = pièces.",
-  "Regarde quelles cases ont changé : 05 = X, 07 = vies, 09 = munitions, 0C = pièces."], () => {
+  "Regarde bien : {n1}",
+  "Regarde bien : {n2}",
+  "Regarde bien : {n3}"], () => {
   const EV = ["avance", "vie", "caisse", "pieces"];
   const pairs = []; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) pairs.push([EV[i], EV[j]]);
-  const ok = pick(pairs), others = pairs.filter((q) => q !== ok).sort(() => Math.random() - 0.5).slice(0, 3);
+  const ok = pick(pairs), others = pairs.filter((q) => q !== ok).map((q) => [rnd(), q]).sort((x, y) => x[0] - y[0]).map((x) => x[1]).slice(0, 3);
   const A = { 5: ri(5, 20), 7: ri(3, 9), 9: ri(10, 30), 12: ri(0, 20), 14: ri(20, 80) }, B = Object.assign({}, A);
   B[14] = A[14] + ri(10, 60);
   if (ok.includes("avance")) B[5] = A[5] + ri(3, 9);
@@ -2520,7 +2570,9 @@ Q("r_cmp", 2, 2, ["Entre la sauvegarde A et la sauvegarde B, qu'est-il arrivé ?
   if (ok.includes("pieces")) B[12] = A[12] + ri(2, 5);
   const say2 = (pr) => tx("ev.et", { a: tx("ev." + pr[0]), b: tx("ev." + pr[1]) });
   const ba = fakeSave(A), bb = fakeSave(B);
-  return { v: { ok: say2(ok), f1: say2(others[0]), f2: say2(others[1]), f3: say2(others[2]) }, rows: [row("A", ba, 0), row("B", bb, 0)] };
+  // pour chaque piège : ce qui n'a pas eu lieu, puis ce qui a eu lieu et qu'il oublie
+  const non = (pr) => pr.filter((e) => !ok.includes(e)).map((e) => tx("ev.non." + e)).concat(ok.filter((e) => !pr.includes(e)).map((e) => tx("ev.oui." + e))).join(" Et ");
+  return { v: { ok: say2(ok), f1: say2(others[0]), f2: say2(others[1]), f3: say2(others[2]), n1: non(others[0]), n2: non(others[1]), n3: non(others[2]) }, rows: [row("A", ba, 0), row("B", bb, 0)] };
 });
 Q("r_x", 2, 3, ["Entre A et B, de combien de cases le héros a-t-il avancé ? Réponds en décimal.", "{k}", "{kh}", "{xb}", "{xa}",
   "Oui : X passe de {ha} à {hb} en hexa, c'est-à-dire de {xa} à {xb} : {k} cases.",
@@ -2584,7 +2636,7 @@ Q("d_write", 4, 2, ["Tu veux {n} munitions. Qu'écris-tu dans les cases 08 et 09
   "C'est à l'envers : la case de gauche (08) compte les paquets de 256.",
   "Il manque les paquets de 256 : ça ne ferait que {lo} munitions.",
   "C'est {n} écrit en décimal. Lu en hexa, ça ferait {dv} munitions."], () => {
-  const n = ri(260, 999), hi = n >> 8, lo = n & 255, ds = String(n).padStart(4, "0");
+  const n = ri(260, 399), hi = n >> 8, lo = n & 255, ds = String(n).padStart(4, "0"); // au-delà de 399, le piège « décimal » dépasserait 999
   const o = { n, hi, lo, h1: toHex(hi), h2: toHex(lo), d1: ds.slice(0, 2), d2: ds.slice(2), dv: parseInt(ds, 16) };
   if (new Set([o.h1 + o.h2, o.h2 + o.h1, "00" + o.h2, o.d1 + o.d2]).size < 4) return null;
   return { v: o };
@@ -2599,10 +2651,32 @@ Q("d_lim", 4, 3, ["Ta cartouchière tient 999 munitions au plus. Pour {n} muniti
   return { v: { n, lo, h1: toHex(hi), h2: toHex(lo), sw: lo * 256 + hi } };
 });
 
-function makeQ(q) {
-  for (let k = 0; k < 30; k++) { const r = q.gen(); if (r) return { q, v: r.v || {}, rows: r.rows || [] }; }
+function makeQ(q, graine) {
+  if (graine) rngS = h32(graine) || 1;
+  try { for (let k = 0; k < 30; k++) { const r = q.gen(); if (r) return { q, v: r.v || {}, rows: r.rows || [] }; } }
+  finally { rngS = 0; }
   return null;
 }
+/* L'ordre des questions de chaque gardienne, fixe pour toute la classe : [question, lettre du bon choix].
+   Les bonnes lettres sont réparties : 3 A, 3 B, 3 C, 3 D. Les autres questions restent en réserve
+   (page bilan, espace enseignant). Changer CLASSE change tous les nombres d'un coup. */
+const CLASSE = "2026";
+const SEQ = {
+  1: [["m1", "C"], ["m6", "A"], ["s3", "D"]],
+  2: [["r_vies", "B"], ["r_nom", "D"], ["r_cmp", "A"]],
+  3: [["h_conv", "C"], ["h_dec", "B"], ["h_lim_ko", "D"]],
+  4: [["d_read", "A"], ["d_write", "C"], ["d_lim", "B"]]
+};
+const NQ = 3;
+// ordre d'affichage : le bon choix (1) à sa lettre, les pièges 2, 3, 4 dans l'ordre aux autres places
+function canonOrder(lettre) { const i = LETTRES.indexOf(lettre), o = [2, 3, 4]; o.splice(i, 0, 1); return o; }
+const FIXE = {};
+function fixedQ(g, i) {
+  const k = g + "." + i; if (FIXE[k]) return FIXE[k];
+  const [id, lettre] = SEQ[g][i], q = QUESTIONS.find((x) => x.id === id), inst = makeQ(q, "dko|" + CLASSE + "|" + id);
+  return (FIXE[k] = { id, q, lettre, v: inst.v, rows: inst.rows, order: canonOrder(lettre), rang: i + 1 });
+}
+const inSeq = (id) => Object.values(SEQ).some((l) => l.some((x) => x[0] === id));
 function dumpRowsHTML(rows) {
   if (!rows.length) return "";
   let h = '<table class="cdump"><tr><th></th>' + rows[0].bytes.map((_, i) => "<th>" + toHex(rows[0].off + i) + "</th>").join("") + "</tr>";
@@ -2638,15 +2712,14 @@ function clearQ() {
   ctrl.q = null; $("ctrlDump").innerHTML = ""; $("ctrlQ").textContent = ""; $("ctrlCh").innerHTML = "";
   $("ctrlNum").textContent = ""; $("ctrlFb").textContent = ""; $("ctrlFb").className = "";
 }
-const LETTRES = ["A", "B", "C", "D"];
 function showQ(cur) {
   const q = QUESTIONS.find((x) => x.id === cur.id);
   if (!q) { gm().cur = null; nextQ(); return; }
   const m = gm();
-  ctrl.q = { q, v: cur.v, rows: cur.rows }; ctrl.last = cur.id;
+  ctrl.q = { q, v: cur.v, rows: cur.rows, rang: cur.rang || ctrl.serie + 1 }; ctrl.last = cur.id;
   const id = "q." + cur.id;
   renderHist();
-  $("ctrlNum").textContent = tx("ctrl.num", { n: m.hist.length + 1 });
+  $("ctrlNum").textContent = tx("ctrl.num", { n: ctrl.q.rang }) + " / " + NQ;
   $("ctrlDump").innerHTML = dumpRowsHTML(cur.rows);
   $("ctrlQ").textContent = tx(id + ".q", cur.v);
   const box = $("ctrlCh"); box.innerHTML = "";
@@ -2660,18 +2733,17 @@ function showQ(cur) {
   const bx = $("ctrl").querySelector(".box"); bx.scrollTop = bx.scrollHeight;
 }
 function nextQ() {
-  const m = gm(), tier = Math.min(3, ctrl.serie + 1);
+  const m = gm();
   if (m.retry) { // après une erreur : la même question, les choix dans un autre ordre
     const r = m.retry, old = r.order.join(""); let order;
-    do { order = [1, 2, 3, 4].sort(() => Math.random() - 0.5); } while (order.join("") === old);
-    m.cur = { id: r.id, v: r.v, rows: r.rows, order, retry: true }; m.retry = null; m.lock = 0; saveMem();
+    do { order = [1, 2, 3, 4].sort(() => Math.random() - 0.5); } while (order.join("") === old || order.indexOf(1) === r.order.indexOf(1)); // le bon choix change de lettre
+    m.cur = { id: r.id, v: r.v, rows: r.rows, order, retry: true, rang: r.rang, fixe: 1 }; m.retry = null; m.lock = 0; saveMem();
     showQ(m.cur); return;
   }
-  let pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier && q.id !== m.last);
-  if (!pool.length) pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier);
-  const inst = makeQ(pick(pool));
-  m.cur = { id: inst.q.id, v: inst.v, rows: inst.rows, order: [1, 2, 3, 4].sort(() => Math.random() - 0.5) };
-  m.last = inst.q.id; m.lock = 0; saveMem();
+  // ordre fixe : la question n° (bonnes réponses + 1) de la gardienne, avec ses nombres et ses lettres
+  const f = fixedQ(ctrl.g, Math.min(NQ - 1, ctrl.serie));
+  m.cur = { id: f.id, v: f.v, rows: f.rows, order: f.order.slice(), rang: f.rang, fixe: 1 };
+  m.last = f.id; m.lock = 0; saveMem();
   showQ(m.cur);
 }
 // attente avant la question suivante (aussi quand l'élève revient pendant l'attente)
@@ -2701,12 +2773,12 @@ function answerQ(k, btn) {
   }
   $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie });
   // la question répondue rejoint la liste : on la retrouve en revenant
-  m.hist.push({ n: m.hist.length ? m.hist[m.hist.length - 1].n + 1 : 1, q: $("ctrlQ").textContent, rows: ctrl.q.rows,
+  m.hist.push({ n: ctrl.q.rang, q: $("ctrlQ").textContent, rows: ctrl.q.rows,
     ch: btn.textContent.replace(/^[A-D0-9]\. /, ""), ok, fb: fb.textContent.slice(2) });
   if (m.hist.length > 12) m.hist = m.hist.slice(-12);
-  m.retry = ok ? null : { id: ctrl.q.q.id, v: ctrl.q.v, rows: ctrl.q.rows, order: (m.cur && m.cur.order) || [1, 2, 3, 4] };
+  m.retry = ok ? null : { id: ctrl.q.q.id, v: ctrl.q.v, rows: ctrl.q.rows, order: (m.cur && m.cur.order) || [1, 2, 3, 4], rang: ctrl.q.rang, fixe: 1 };
   m.cur = null; m.serie = ctrl.serie;
-  if (ok && ctrl.serie >= 3) {
+  if (ok && ctrl.serie >= NQ) {
     m.won = true; saveMem();
     showWin();
     return;
@@ -2741,6 +2813,9 @@ function synthDone(g, text) {
 function openCtrl(n, test) {
   Object.assign(ctrl, { open: true, g: n, serie: 0, q: null, last: null, lock: 0, test: !!test, sid: ctrl.sid + 1, tmem: null });
   const m = gm(); ctrl.serie = m.serie || 0;
+  // une question commencée avant l'ordre fixe (nombres au hasard) est remplacée par celle de la classe
+  if (m.cur && !m.cur.fixe) m.cur = null;
+  if (m.retry && !m.retry.fixe) m.retry = null;
   if (p) { p.vx = 0; }
   for (const k in keys) keys[k] = false;
   $("ctrlT").textContent = tx("g." + n + ".nom");
@@ -2841,11 +2916,13 @@ function renderProfQ() {
     const h = document.createElement("h3"); h.textContent = tx("g." + n + ".nom"); box.appendChild(h);
     const tb = document.createElement("button"); tb.textContent = "Essayer ce gardien"; tb.onclick = () => { $("profQuit").click(); openCtrl(n, true); }; box.appendChild(tb);
     for (const k of ["nom", "intro", "bravo", "pros"]) box.appendChild(txField("g." + n + "." + k, k === "nom" ? "Nom" : k === "intro" ? "Ce qu'elle dit d'abord" : k === "bravo" ? "Ce qu'elle dit quand c'est réussi" : "Le jargon des pros (aussi dans À retenir)"));
-    for (const q of QUESTIONS.filter((q) => q.g === n).sort((a, b) => a.tier - b.tier)) {
+    const seqQ = SEQ[n].map((_, i) => fixedQ(n, i)), reserve = QUESTIONS.filter((q) => q.g === n && !inSeq(q.id)).sort((a, b) => a.tier - b.tier);
+    for (const q of seqQ.map((f) => f.q).concat(reserve)) {
+      const f = seqQ.find((x) => x.q === q);
       const c = document.createElement("div"); c.className = "qcard";
-      const t = document.createElement("h4"); t.textContent = "Niveau " + q.tier + " · " + q.id; c.appendChild(t);
+      const t = document.createElement("h4"); t.textContent = (f ? "Question " + f.rang + " / " + NQ + " · bonne lettre " + f.lettre : "En réserve (pas posée)") + " · " + q.id; c.appendChild(t);
       const ex = document.createElement("div"); ex.className = "ex";
-      const showEx = () => { const inst = makeQ(q); ex.innerHTML = "<b>Exemple tiré au hasard :</b> " + dumpRowsHTML(inst.rows); const pq = document.createElement("p"); pq.textContent = tx("q." + q.id + ".q", inst.v) + "  →  ✓ " + tx("q." + q.id + ".c1", inst.v); ex.appendChild(pq); const bb = document.createElement("button"); bb.textContent = "Autre exemple"; bb.onclick = showEx; ex.appendChild(bb); };
+      const showEx = () => { const inst = f || makeQ(q); ex.innerHTML = "<b>" + (f ? "Ce que voit toute la classe :" : "Exemple tiré au hasard :") + "</b> " + dumpRowsHTML(inst.rows); const pq = document.createElement("p"); pq.textContent = tx("q." + q.id + ".q", inst.v) + "  →  ✓ " + (f ? f.lettre + ". " : "") + tx("q." + q.id + ".c1", inst.v); ex.appendChild(pq); if (!f) { const bb = document.createElement("button"); bb.textContent = "Autre exemple"; bb.onclick = showEx; ex.appendChild(bb); } };
       showEx(); c.appendChild(ex);
       c.appendChild(txField("q." + q.id + ".q", "Question"));
       for (let k = 1; k <= 4; k++) {
@@ -2902,16 +2979,16 @@ function renderBilan() {
     const ph = document.createElement("h4"); ph.textContent = "Le jargon des pros"; pr.append(ph, bilanTxt("g." + n + ".pros", {}, "Le jargon des pros"));
     body.appendChild(pr);
     if (syn[n] && !bilanEdit) { const m = document.createElement("p"); m.className = "mine"; m.textContent = tx("ret.toi") + "\n" + syn[n]; body.appendChild(m); }
-    for (const q of QUESTIONS.filter((q) => q.g === n).sort((a, b) => a.tier - b.tier)) {
-      const inst = makeQ(q); if (!inst) continue;
-      const id = "q." + q.id, v = inst.v;
+    for (const q of SEQ[n].map((x) => QUESTIONS.find((o) => o.id === x[0]))) {
+      const inst = fixedQ(n, SEQ[n].findIndex((x) => x[0] === q.id));
+      const id = "q." + q.id, v = inst.v, L = (k) => LETTRES[inst.order.indexOf(k)] + ". ";
       const c = document.createElement("div"); c.className = "bq";
-      const t = document.createElement("h4"); t.textContent = "Niveau " + q.tier + (bilanEdit ? " · " + q.id : ""); c.appendChild(t);
+      const t = document.createElement("h4"); t.textContent = "Question " + inst.rang + " / " + NQ + (bilanEdit ? " · " + q.id : ""); c.appendChild(t);
       if (inst.rows.length) { const w = document.createElement("div"); w.className = "dw"; w.innerHTML = dumpRowsHTML(inst.rows); c.appendChild(w); }
       c.appendChild(bilanTxt(id + ".q", v, "Question", "p", "qq"));
       const ans = (k, parent) => {
         const a = document.createElement("div"); a.className = "ans";
-        const m = document.createElement("b"); m.className = k === 1 ? "ok" : "ko"; m.textContent = k === 1 ? "\u2713" : "\u2717";
+        const m = document.createElement("b"); m.className = k === 1 ? "ok" : "ko"; m.textContent = (k === 1 ? "\u2713 " : "\u2717 ") + L(k);
         const ch = bilanTxt(id + ".c" + k, v, "Choix " + k + (k === 1 ? " (le bon)" : ""), "span", k === 1 ? "good" : "");
         const why = bilanTxt(id + ".w" + k, v, k === 1 ? "Pourquoi c'est juste" : "Pourquoi c'est faux", "span", "why");
         why.classList.add("why"); a.append(m, ch, why); parent.appendChild(a);
@@ -2929,11 +3006,55 @@ function renderBilan() {
 }
 $("bilanBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); bilanShow(); cv.focus(); };
 $("bilanPrint").onclick = () => { document.querySelectorAll("#bilan details").forEach((d) => d.open = true); print(); };
-$("bilanEx").onclick = renderBilan;
+$("bilanEx").onclick = () => { corr.from = "#bilan"; location.hash = "#correction"; };
 $("bilanEdit").onclick = () => { bilanEdit = !bilanEdit; renderBilan(); };
 $("bBilanW").onclick = () => { location.hash = "#bilan"; };
 $("profBilan").onclick = () => { location.hash = "#bilan"; };
+$("profCorr").onclick = () => { corr.from = "#prof"; location.hash = "#correction"; };
 addEventListener("hashchange", bilanShow); bilanShow();
+
+/* ================= Correction collective (#correction) ================= */
+const corr = { g: 1, i: 0, rev: false, from: "" };
+function corrShow() {
+  const on = location.hash === "#correction"; $("corr").hidden = !on;
+  if (on) { corrRender(); setTimeout(() => $("corrRev").focus(), 30); }
+}
+function corrRender() {
+  const f = fixedQ(corr.g, corr.i), id = "q." + f.id;
+  $("corr").classList.toggle("rev", corr.rev);
+  const gb = $("corrG"); gb.innerHTML = "";
+  for (const n of [1, 2, 3, 4]) { const b = document.createElement("button"); b.textContent = n; b.setAttribute("aria-pressed", n === corr.g); b.onclick = () => { corr.g = n; corr.i = 0; corr.rev = false; corrRender(); }; gb.appendChild(b); }
+  $("corrWhere").textContent = tx("g." + corr.g + ".nom") + " · Question " + f.rang + " / " + NQ;
+  $("corrDump").innerHTML = dumpRowsHTML(f.rows);
+  $("corrQ").textContent = tx(id + ".q", f.v);
+  const box = $("corrCh"); box.innerHTML = "";
+  f.order.forEach((k, i) => {
+    const d = document.createElement("div"); d.className = "c " + (k === 1 ? "ok" : "ko");
+    d.textContent = (corr.rev ? (k === 1 ? "\u2713 " : "\u2717 ") : "") + LETTRES[i] + ". " + tx(id + ".c" + k, f.v);
+    const w = document.createElement("div"); w.className = "w"; w.textContent = tx(id + ".w" + k, f.v); d.appendChild(w);
+    box.appendChild(d);
+  });
+  $("corrRev").textContent = corr.rev ? "Cacher la réponse" : "Montrer la réponse";
+  $("corrPrev").disabled = corr.g === 1 && corr.i === 0; $("corrNext").disabled = corr.g === 4 && corr.i === NQ - 1;
+}
+function corrMove(d) {
+  let g = corr.g, i = corr.i + d;
+  if (i < 0) { if (g === 1) return; g--; i = NQ - 1; } else if (i >= NQ) { if (g === 4) return; g++; i = 0; }
+  Object.assign(corr, { g, i, rev: false }); corrRender();
+}
+$("corrPrev").onclick = () => corrMove(-1); $("corrNext").onclick = () => corrMove(1);
+$("corrRev").onclick = () => { corr.rev = !corr.rev; corrRender(); };
+$("corrBack").onclick = () => {
+  if (corr.from) { location.hash = corr.from; corr.from = ""; }
+  else { history.replaceState(null, "", location.pathname + location.search); corrShow(); cv.focus(); }
+};
+addEventListener("keydown", (e) => {
+  if ($("corr").hidden) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); corrMove(1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); corrMove(-1); }
+  else if (e.key === " " || e.key === "Enter") { if (e.target && e.target.closest && e.target.closest("button") && e.key === "Enter") return; e.preventDefault(); $("corrRev").click(); }
+});
+addEventListener("hashchange", corrShow); corrShow();
 
 /* ================= Page cours (#cours) ================= */
 function coursShow() {
@@ -2950,7 +3071,7 @@ MISSIONS.forEach((m, i) => {
   m.h.forEach((h, j) => { o["mis." + i + ".h" + j] = h; });
   txDef("Missions et indices (onglet Missions)", o);
 });
-window.dkoQ = { QUESTIONS, makeQ, tx };
+window.dkoQ = { QUESTIONS, makeQ, tx, SEQ, fixedQ, LETTRES };
 function applyMissionTx() { MISSIONS.forEach((m, i) => { m.t = tx("mis." + i + ".t"); m.d = tx("mis." + i + ".d"); m.h = m.h.map((_, j) => tx("mis." + i + ".h" + j)); }); }
 applyMissionTx();
 
@@ -3016,12 +3137,12 @@ if (SV && SV.actif) {
     const bs = Array.from($("ctrlCh").querySelectorAll("button"));
     const qcm = { enonce: $("ctrlQ").textContent.slice(0, 300), choix: bs.map((b) => b.textContent.slice(0, 200)),
       choisi: bs.indexOf(btn), bonne: bs.findIndex((b) => b.dataset.k === "1") };
-    const g = ctrl.g, tier = Math.min(3, ctrl.serie + 1), test = ctrl.test;
+    const g = ctrl.g, rang = ctrl.q.rang, test = ctrl.test;
     answerQ0(k, btn);
     if (test) return;
     ev(k === 1 ? "reussite" : "echec", { niveau: "g" + g, quoi: "gardienne",
-      resume: "Gardienne " + g + ", question de niveau " + tier + " : " + (k === 1 ? "juste" : "faux") + " (série " + ctrl.serie + "/3)", qcm });
-    if (k === 1 && ctrl.serie >= 3) ev("reussite", { niveau: "g" + g, quoi: "gardienne passée", resume: "Gardienne " + g + " passée" });
+      resume: "Gardienne " + g + ", question " + rang + "/" + NQ + " : " + (k === 1 ? "juste" : "faux") + " (" + ctrl.serie + "/" + NQ + " bonnes)", qcm });
+    if (k === 1 && ctrl.serie >= NQ) ev("reussite", { niveau: "g" + g, quoi: "gardienne passée", resume: "Gardienne " + g + " passée" });
   };
   const synthDone0 = synthDone;
   synthDone = (g, text) => { synthDone0(g, text); ev("synthese", { niveau: "g" + g, quoi: "synthèse", resume: ("Synthèse après la gardienne " + g + " : " + text).slice(0, 700) }); };
