@@ -186,6 +186,22 @@ label.chk input{width:auto}
 #bilan .txf textarea.chg{outline:2px solid #e0a100}#bilan .txf textarea.bad{outline:2px solid #b3261e}
 #bilan .txf button{align-self:flex-start;font-size:12px;padding:3px 8px}
 @media print{body>*:not(#bilan){display:none!important}#bilan{position:static;background:#fff;padding:0;overflow:visible}#bilan .in{border:0;padding:0}#bilan .top,#bilan .noprint{display:none!important}#bilan details{display:block}#bilan details>*{display:block}}
+/* Page cours (#cours) : le cours de l'activité et le « À retenir » des gardiennes passées */
+#cours{position:fixed;inset:0;z-index:205;background:#e9edf3;overflow:auto;padding:20px 16px;color-scheme:light;color:#1d2433;
+  --panel:#fff;--panel2:#f6f7f9;--ink:#1d2433;--muted:#5b6476;--line:#c8ceda;--accent:#1f5fbf}
+#cours .in{max-width:820px;margin:0 auto;background:#fff;border-top:6px solid #1f5fbf;border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;font-size:16px}
+#cours h2{margin:0;font-family:var(--f-display);font-size:26px;color:#1d2433}
+#cours h3{margin:12px 0 0;font-family:var(--f-display);font-size:20px;color:#1f5fbf;border-bottom:2px solid #dbe6fb;padding-bottom:3px}
+#cours p,#cours li{margin:0;line-height:1.5}
+#cours ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+#cours button{background:#1f5fbf;color:#fff;border:1px solid #1f5fbf;font-size:14px;padding:7px 12px;align-self:flex-start}
+#cours .obj{background:#eef4fd;border-left:4px solid #1f5fbf;border-radius:6px;padding:8px 12px}
+#cours table{border-collapse:collapse;font-size:15px}
+#cours td,#cours th{border:1px solid #c8ceda;padding:3px 10px;text-align:center}
+#cours th{background:#f0f3f8;font-weight:600}
+#cours .mono{font-family:var(--f-mono)}
+#cours .retenir .rc{background:#f6f7f9;border-color:#c8ceda}
+@media (max-width:600px){#cours{padding:8px}#cours .in{padding:14px 12px}}
 #mFiche{position:fixed;inset:0;z-index:96;background:rgba(5,8,16,.72);display:flex;align-items:center;justify-content:center;padding:16px}
 #mFiche .box{background:#fff;color:#1d2433;border-top:6px solid #1f5fbf;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px;color-scheme:light}
 #mFiche h3{margin:0;font-family:var(--f-display);font-size:24px;color:#1d2433}
@@ -262,6 +278,8 @@ body.touch{padding-block:8px}
       <input type="file" id="fileGame" hidden>
       <button id="bExp" class="primary" title="Touche E">Explorateur de fichiers <kbd>E</kbd></button>
       <button id="bTuto">Tutoriel</button>
+      <button id="bFiches" title="Les fiches de la séance">Fiches</button>
+      <button id="bCours" title="Le cours et ce qu'il faut retenir">Cours</button>
       <button id="bSound" aria-pressed="true">Son : oui</button>
       <button id="bPad" aria-pressed="false">Boutons à l'écran : non</button>
     </div>
@@ -331,6 +349,64 @@ body.touch{padding-block:8px}
       <p id="ctrlSynFb" aria-live="polite"></p>
     </div>
     <div class="btns"><button class="primary" id="ctrlPass" hidden></button><button id="ctrlQuit"></button></div>
+  </div>
+</div>
+
+<!-- Page cours : index.html#cours (aussi le bouton Cours en haut) -->
+<div id="cours" hidden>
+  <div class="in">
+    <button id="coursBack">Retour au jeu</button>
+    <h2>Le cours : stockage de l'information</h2>
+    <div class="obj">
+      <p><b>Les deux objectifs de l'activité :</b></p>
+      <ul>
+        <li><b>Une méthode d'enquête</b> : changer les entrées d'un système, puis regarder ses sorties. C'est la même méthode qu'en SVT ou en physique-chimie.</li>
+        <li><b>Comprendre la machine</b> : dans un fichier binaire, chaque donnée est rangée à une place connue. Grâce à cette place (son adresse), la machine sait tout de suite ce que veut dire la donnée, sans rien avoir à lire autour.</li>
+      </ul>
+    </div>
+
+    <h3>1. La méthode : un témoin et une expérience</h3>
+    <p>Pour savoir à quoi sert une case, on fait comme un essai de médicament. Une partie des malades reçoit un <b>placebo</b> (un faux médicament) : c'est le groupe <b>témoin</b>. L'autre partie reçoit le vrai : c'est l'<b>expérience</b>. On compare les deux pour voir l'effet, sa qualité, et les effets secondaires.</p>
+    <p>Ici, la première sauvegarde est le témoin. Tu en fais une copie, tu changes une case, tu charges, et tu compares avec le témoin. Tu peux changer plusieurs cases à la fois, à condition de <b>noter chaque changement</b> : sinon tu ne sauras pas quelle case a causé quel effet. Et attention aux effets secondaires : un octet mal choisi peut rendre le héros malade !</p>
+
+    <h3>2. Le bit et l'octet</h3>
+    <p>Un <b>bit</b> vaut 0 ou 1. Un <b>octet</b>, c'est 8 bits : il peut prendre 256 valeurs, de 0 à 255. Tout ce que l'ordinateur garde (texte, image, son, sauvegarde de jeu) est une suite d'octets.</p>
+
+    <h3>3. Écrire un octet en hexadécimal</h3>
+    <p>L'hexadécimal compte avec 16 chiffres : 0 à 9, puis A (10), B (11), C (12), D (13), E (14), F (15). Un chiffre hexa vaut 4 bits, donc un octet s'écrit toujours avec <b>deux chiffres hexa</b>, de 00 à FF.</p>
+    <table><tr><th>Décimal</th><td>5</td><td>10</td><td>15</td><td>16</td><td>44</td><td>255</td></tr>
+      <tr><th>Binaire</th><td class="mono">0000 0101</td><td class="mono">0000 1010</td><td class="mono">0000 1111</td><td class="mono">0001 0000</td><td class="mono">0010 1100</td><td class="mono">1111 1111</td></tr>
+      <tr><th>Hexa</th><td class="mono">05</td><td class="mono">0A</td><td class="mono">0F</td><td class="mono">10</td><td class="mono">2C</td><td class="mono">FF</td></tr></table>
+    <p>Pour lire un nombre hexa : le chiffre de gauche compte les paquets de 16. Par exemple 2C = 2 × 16 + 12 = 44.</p>
+    <p>Pour un nombre plus grand que 255, on prend <b>deux octets</b> : le premier compte les paquets de 256. Par exemple 01 2C = 1 × 256 + 44 = 300.</p>
+
+    <h3>4. Fichier texte, fichier binaire</h3>
+    <ul>
+      <li><b>Fichier texte</b> : chaque octet est le code d'un caractère (65, soit 41 en hexa, est la lettre A). Le Bloc-notes l'affiche en clair. Exemples : .txt, .html, .csv.</li>
+      <li><b>Fichier binaire</b> : les octets sont des nombres que seul le programme sait lire. Le Bloc-notes affiche des signes bizarres. Exemples : .png, .mp3, .exe, une sauvegarde de jeu.</li>
+    </ul>
+    <p><b>Pourquoi pas tout en texte ?</b> Dans un fichier binaire, la machine sait exactement où et comment chaque donnée est rangée. Cela a quatre avantages :</p>
+    <ul>
+      <li>les données sont <b>plus petites</b> : un seul octet suffit pour un nombre de 0 à 255, là où le texte demande un octet par chiffre ;</li>
+      <li>elles s'envoient <b>plus vite</b>, puisqu'il y a moins d'octets à transmettre ;</li>
+      <li>il y a <b>moins de risques d'erreur</b> : pas de texte à découper ni à convertir ;</li>
+      <li>elles se traitent <b>plus vite</b> : la machine compare directement les octets à leur place.</li>
+    </ul>
+
+    <h3>5. Le même rangement partout</h3>
+    <p>Un fichier est une suite d'octets numérotés : le numéro d'un octet est son <b>adresse</b>. Les octets sont rangés de la même façon sur tous les supports, seule la façon de garder les 0 et les 1 change : aimantation sur un disque dur, charges électriques dans un SSD ou une clé USB, creux lus par un laser sur un CD.</p>
+    <p>La <b>mémoire vive</b> garde ce qui sert en ce moment (la partie en cours) : elle est rapide mais s'efface quand on éteint. Le <b>stockage</b> (disque, SSD, clé) garde les fichiers. Sauvegarder copie la mémoire vers un fichier ; charger fait l'inverse.</p>
+
+    <h3>6. Retrouver ses fichiers</h3>
+    <p>Le <b>système de fichiers</b> est comme la table des matières d'un livre : pour chaque fichier, il note son nom, sa taille, sa date et l'endroit où sont ses octets sur le support.</p>
+
+    <h3>7. Sur le réseau aussi</h3>
+    <p>Un message envoyé sur Internet est découpé en <b>paquets</b>. Chaque paquet est une suite d'octets : au début, des cases à des places fixes (l'adresse de l'expéditeur, celle du destinataire, le numéro du paquet), puis les données. Chaque information a sa case, comme dans une sauvegarde de jeu.</p>
+    <p>Un paquet qui arrive sur une carte réseau doit être traité très vite par tout un tas de matériel (carte réseau, box, routeurs). Si chaque appareil devait relire du texte, tout serait bien plus lent et plus compliqué : grâce aux places fixes, il lit directement la case qui l'intéresse.</p>
+
+    <h3>8. À retenir des gardiennes</h3>
+    <p>Une carte s'ouvre quand tu passes la gardienne. Elle garde aussi ce que tu as écrit.</p>
+    <div class="retenir" id="coursRet"></div>
   </div>
 </div>
 
@@ -548,7 +624,9 @@ txDef("Panneaux et messages du jeu", {
   "epee.trouvee": "L'ÉPÉE DE LÉGENDE ! X frappe avec l'épée, sans balles. Elle coupe fort, mais il faut s'approcher.",
   "epee.titan": "TING ! La peau du titan est trop dure pour l'épée. 0",
   "texte.cap": "Voici ce que montre un éditeur de texte (comme le Bloc-notes) : il prend chaque octet pour une lettre. Les octets qui ne sont pas des lettres deviennent des signes bizarres. Ce fichier est binaire, sauf quelques octets qui sont vraiment du texte.",
-  "heros.defaut": "Héros"
+  "heros.defaut": "Héros",
+  "malade.debut": "Atchoum ! Tu as attrapé la fièvre des octets : tu clignotes, tu sautilles, et tu perds une vie toutes les 2 secondes. Un bit qui ne sert à rien n'aurait pas dû être allumé dans ta sauvegarde.",
+  "malade.mort": "La fièvre des octets a eu raison de toi. Un bit qui ne sert à rien était allumé dans ta sauvegarde : retrouve-le et éteins-le."
 });
 
 
@@ -720,6 +798,11 @@ function build() {
 /* ================= Joueur et partie ================= */
 let p, lives, ammo, rockets, coins, playTime, deaths, state = "title", camX = 0, shake = 0, msg = null, gtime = 0, scene = null, curLevel = null;
 let lastSafe = { x: 0, y: 0 };
+/* Maladie (« fièvre des octets ») : un des bits 4 à 7 de la case 0B allumé (par exemple 0B = FF).
+   Le héros clignote rouge et blanc, sautille, et perd une vie toutes les 2 secondes (5 toutes les 10 s). */
+const SICK_MASK = 0xF0, SICK_EVERY = 2;
+let sickT = 0, sickHop = 0;
+const isSick = () => (flags & SICK_MASK) !== 0;
 
 function newPlayer(tx, ty) {
   const s = clamp(size, 30, 220) / 100;
@@ -812,13 +895,14 @@ function applySave(b) {
   camX = clamp(p.x - VW / 2, 0, W * T - VW);
   setState("play");
   if (lives <= 0) { gameOver("Tu as chargé une sauvegarde avec 0 vie. Pas très malin."); return true; }
-  say("Sauvegarde chargée : niveau « " + lv.name + " », X = " + s.x + ", Y = " + s.y + note);
+  sickT = 0; sickHop = 0;
+  say("Sauvegarde chargée : niveau « " + lv.name + " », X = " + s.x + ", Y = " + s.y + note + (isSick() ? ". " + tx("malade.debut") : ""), isSick() ? 9 : 3.2);
   return true;
 }
 
 /* ================= Entrées clavier ================= */
 const keys = {};
-const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden || !$("bilan").hidden;
+const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden || !$("bilan").hidden || !$("cours").hidden;
 const CODES = { left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"], jump: ["Space", "ArrowUp", "KeyW"], shoot: ["KeyX", "KeyJ"], rocket: ["KeyC", "KeyK"] };
 const act = (a) => CODES[a].some((c) => keys[c]);
 let pressed = {};
@@ -969,6 +1053,15 @@ function update(dt) {
   }
   if (state !== "play" || isModal()) { pressed = {}; return; }
   playTime += dt;
+  if (isSick()) {
+    sickT += dt; sickHop -= dt;
+    if (sickHop <= 0 && p.on) { p.vy = -330; p.on = false; sickHop = 0.55; }
+    while (sickT >= SICK_EVERY && state === "play") {
+      sickT -= SICK_EVERY; lives = Math.max(0, lives - 1);
+      floatTxt(p.x + p.w / 2, p.y - 14, "-1", "#ff5d7d"); sfx(220, 0.12, "square", -80, 0.04);
+      if (lives <= 0) { gameOver(tx("malade.mort")); return; }
+    }
+  } else sickT = 0;
 
   /* joueur */
   const dir = (act("right") ? 1 : 0) - (act("left") ? 1 : 0);
@@ -1549,14 +1642,14 @@ function hero(x, y, f, sc, tint, rot, leg) {
 }
 function drawPlayer() {
   if (p.inv > 0 && Math.floor(p.inv * 15) % 2) return;
-  hero(p.x, p.y, p.face, p.w / 20, null, 0, p.on ? Math.sin(p.anim / 8) * 3 : 2);
+  hero(p.x, p.y, p.face, p.w / 20, isSick() ? (Math.floor(gtime * 8) % 2 ? "#ff3b3b" : "#ffffff") : null, 0, p.on ? Math.sin(p.anim / 8) * 3 : 2);
   if (weapon === 2) {
     const bx = p.face > 0 ? p.x + p.w - 2 : p.x - 4, by = p.y + p.h * 0.45;
     ctx.save(); ctx.translate(bx, by); ctx.rotate(p.face > 0 ? -0.9 : 0.9 + Math.PI);
     ctx.fillStyle = "#dfe8f5"; ctx.fillRect(0, -2, 22, 4); ctx.fillStyle = "#ffd84a"; ctx.fillRect(-3, -5, 4, 10); ctx.restore();
     if (p.slash > 0) { ctx.strokeStyle = "rgba(230,245,255," + (p.slash * 4) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, 34, p.face > 0 ? -1.2 : Math.PI - 1.2, p.face > 0 ? 1.2 : Math.PI + 1.2); ctx.stroke(); }
   }
-  ctx.font = "bold 11px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+  ctx.font = "bold 13px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
   const nm = heroName || tx("heros.defaut");
   ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillText(nm, p.x + p.w / 2 + 1, p.y - 7);
   ctx.fillStyle = "#fff"; ctx.fillText(nm, p.x + p.w / 2, p.y - 8);
@@ -1645,16 +1738,22 @@ function wrap(text, maxW) {
   if (cur) out.push(cur); return out;
 }
 function hud(z) {
-  ctx.fillStyle = "rgba(8,12,24,.72)"; ctx.fillRect(10, 10, 560, 38);
-  ctx.font = "bold 18px 'Pixelify Sans', monospace"; ctx.textAlign = "left";
+  // barre du haut : des mots plutôt que des symboles, police lisible, fond presque opaque
   const pt = ptile(), lv = levelAt(pt.x);
-  const items = [["♥ " + lives, "#ff5d7d"], ["• " + ammo, "#fff36b"], ["▶ " + rockets, "#ff8a5d"], ["◎ " + coins, "#ffd84a"], ["X " + (pt.x - lv.x0) + "  Y " + pt.y, "#9fd0ff"]];
-  let x = 22; for (const [t, c] of items) { ctx.fillStyle = c; ctx.fillText(t, x, 35); x += ctx.measureText(t).width + 26; }
-  ctx.fillStyle = "rgba(8,12,24,.72)"; ctx.fillRect(VW - 232, 10, 222, 66);
-  ctx.textAlign = "right"; ctx.font = "14px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = "rgba(255,255,255,.85)";
-  ctx.fillText(lv.name, VW - 16, 30);
-  const tm = Math.floor(playTime); ctx.fillText(Math.floor(tm / 60) + ":" + String(tm % 60).padStart(2, "0"), VW - 16, 48);
-  ctx.fillStyle = "#ffd84a"; ctx.fillText("★ " + achText(), VW - 16, 66);
+  const items = [["Vies", lives, "#ff8aa0"], ["Munitions", ammo, "#fff36b"], ["Roquettes", rockets, "#ffab85"], ["Pièces", coins, "#ffd84a"], ["X", pt.x - lv.x0, "#a9d6ff"], ["Y", pt.y, "#a9d6ff"]];
+  ctx.textAlign = "left"; let x = 24, w = 0;
+  for (const [l, v] of items) { ctx.font = "15px 'IBM Plex Sans', sans-serif"; w += ctx.measureText(l + " ").width; ctx.font = "bold 19px 'IBM Plex Sans', sans-serif"; w += ctx.measureText(String(v)).width + 22; }
+  ctx.fillStyle = "rgba(8,12,24,.88)"; ctx.fillRect(10, 10, w + 14, 40);
+  for (const [l, v, c] of items) {
+    ctx.font = "15px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = "#d5dbe8"; ctx.fillText(l + " ", x, 36); x += ctx.measureText(l + " ").width;
+    ctx.font = "bold 19px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = c; ctx.fillText(String(v), x, 36); x += ctx.measureText(String(v)).width + 22;
+  }
+  ctx.fillStyle = "rgba(8,12,24,.88)"; ctx.fillRect(VW - 252, 10, 242, 72);
+  ctx.textAlign = "right"; ctx.font = "bold 16px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = "#fff";
+  ctx.fillText(lv.name, VW - 18, 31);
+  const tm = Math.floor(playTime); ctx.font = "15px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = "#d5dbe8";
+  ctx.fillText("Temps " + Math.floor(tm / 60) + ":" + String(tm % 60).padStart(2, "0"), VW - 18, 51);
+  ctx.fillStyle = "#ffd84a"; ctx.fillText("★ " + achText(), VW - 18, 71);
   const a = achievements();
   if (lastAch && (a.drapeaux > lastAch.drapeaux || a.secrets > lastAch.secrets)) {
     toast("★ Progrès ! " + achText() + ". " + visaText()); sfx(1320, 0.25, "triangle", 400, 0.06);
@@ -2020,8 +2119,8 @@ function renderMissions() {
     m.appendChild(d);
   });
 }
-function renderRetenir() {
-  const box = $("retenir"), syn = store.get(synKey(), {}) || {}; box.innerHTML = "";
+function renderRetenir(target) {
+  const box = target || $("retenir"), syn = store.get(synKey(), {}) || {}; box.innerHTML = "";
   for (const g of GUARDS) {
     const c = document.createElement("div"), done = ctrlDone[g.n - 1]; c.className = "rc" + (done ? "" : " lock");
     const h = document.createElement("h4"); h.textContent = tx("g." + g.n + ".nom"); c.appendChild(h);
@@ -2054,6 +2153,11 @@ function needFiche(next) {
   $("ficheGo").onclick = () => { store.set(ficheKey(), true); $("mFiche").hidden = true; next(); };
 }
 function ficheOuverte(f) { /* le suivi s'y accroche */ }
+// bouton Fiches de la barre du haut : la même fenêtre, toujours accessible
+$("bFiches").onclick = () => {
+  $("mFiche").hidden = false; const b = $("ficheGo"), t0 = b.textContent; b.textContent = "Fermer"; b.focus();
+  b.onclick = () => { $("mFiche").hidden = true; b.textContent = t0; cv.focus(); };
+};
 document.querySelectorAll("#mFiche [data-fiche]").forEach((a) => a.addEventListener("click", () => ficheOuverte(a.dataset.fiche)));
 function startGame() { if (askName()) needFiche(() => { newGame(); cv.focus(); }); }
 $("pname").value = pname;
@@ -2194,9 +2298,11 @@ addEventListener("hashchange", profShow); profShow();
 window.dkoVisa = visaFor;
 
 /* ================= Gardiens des arches : contrôle de compréhension =================
-   Sur le modèle de Mme Lambda (Pyperasse) : 3 bonnes réponses d'affilée, de plus en plus difficiles
-   (la 1re vient du niveau 1, la 2e du niveau 2, la 3e du niveau 3). Une erreur remet la série à zéro
-   et bloque quelques secondes sur l'explication. Les cas sont tirés au hasard et calculés par le jeu. */
+   Sur le modèle de Mme Lambda (Pyperasse) : 3 bonnes réponses, de plus en plus difficiles
+   (la 1re vient du niveau 1, la 2e du niveau 2, la 3e du niveau 3). Choix repérés A, B, C, D (docs/PEDAGOGIE.md).
+   Une erreur bloque quelques secondes sur l'explication du choix fait, puis repose la même question,
+   les choix dans un autre ordre ; les bonnes réponses déjà données restent acquises.
+   Les cas sont tirés au hasard et calculés par le jeu. */
 const GUARDS = [{ n: 1, x: 58 }, { n: 2, x: 158 }, { n: 3, x: 202 }, { n: 4, x: 258 }];
 const ctrlKey = () => "dko-ctrl-" + nameTag(pname);
 let ctrlDone = PROF_URL ? [true, true, true, true] : store.get(ctrlKey(), [false, false, false, false]);
@@ -2210,7 +2316,7 @@ const ctrl = { open: false, g: 0, serie: 0, q: null, last: null, lock: 0, test: 
 
 txDef("Gardiens des arches", {
   "g.1.nom": "Dame Octavie, gardienne de la Prairie",
-  "g.1.intro": "Halte ! Avant le Couloir Maudit, montre-moi que tu sais travailler avec tes sauvegardes. Trois bonnes réponses d'affilée, et je te laisse passer.",
+  "g.1.intro": "Halte ! Avant le Couloir Maudit, montre-moi que tu sais travailler avec tes sauvegardes. Trois bonnes réponses, et je te laisse passer. Si tu te trompes, je t'explique pourquoi, puis tu réessaies.",
   "g.1.bravo": "Bien joué. Tu sais sauvegarder, charger et comparer. Passe !",
   "g.2.nom": "Dame Octavie, gardienne du Couloir",
   "g.2.intro": "Halte ! Le dragon ne pardonne pas à qui ne sait pas lire un fichier. Lis ces octets pour moi.",
@@ -2221,10 +2327,11 @@ txDef("Gardiens des arches", {
   "g.4.nom": "Dame Octavie, gardienne de l'Arène",
   "g.4.intro": "Halte ! Le titan demande des nombres trop grands pour un seul octet. Montre-moi que tu sais en utiliser deux.",
   "g.4.bravo": "Deux octets ne te font plus peur. Le titan t'attend.",
-  "ctrl.serie": "Bonnes réponses d'affilée : {n} / 3",
+  "ctrl.serie": "Bonnes réponses : {n} / 3",
   "ctrl.juste": "Juste !",
-  "ctrl.faux": "Raté, la série repart à zéro.",
-  "ctrl.attends": "Nouvelle question dans {s} s...",
+  "ctrl.faux": "Pas encore. Lis pourquoi :",
+  "ctrl.attends": "La même question revient dans {s} s, les choix dans un autre ordre...",
+  "ctrl.encore": "Réessaie : la même question, les choix dans un autre ordre.",
   "ctrl.passer": "Passer l'arche",
   "ctrl.quitter": "Revenir plus tard",
   "ctrl.deja": "Tes réponses précédentes",
@@ -2281,11 +2388,11 @@ const digitsHex = (lo, hi) => { const l = []; for (let v = lo; v <= hi; v++) if 
 Q("m1", 1, 1, ["Tu veux savoir quel octet compte tes pièces. Que fais-tu ?",
   "Je sauvegarde, je ramasse une seule pièce, je sauvegarde encore, puis je compare les deux fichiers.",
   "Je sauvegarde une fois et je regarde le fichier.",
-  "Je ramasse dix pièces, je sauvegarde, et je cherche 10 dans le fichier.",
+  "Je ramasse dix pièces, je sauvegarde, et je cherche le nombre 10 dans le fichier.",
   "Je compare debut.sav avec lui-même.",
   "Oui : en changeant une seule chose entre deux sauvegardes, la case qui change est la bonne.",
   "Un seul fichier ne dit pas quelle case a changé. Il en faut deux, à comparer.",
-  "Beaucoup de choses ont changé en même temps. Et 10 s'écrit 0A en hexa : tu ne le trouverais pas.",
+  "10 s'écrit 0A en hexa : en cherchant « 10 », tu ne le trouverais pas. Et beaucoup d'autres choses ont changé pendant que tu ramassais.",
   "Un fichier comparé à lui-même n'a aucune case rouge : il n'apprend rien."]);
 Q("m2", 1, 1, ["Que fait le bouton « Charger dans le jeu » ?",
   "Le jeu lit le fichier et remet la partie dans l'état écrit dedans.",
@@ -2350,14 +2457,14 @@ Q("s3", 1, 3, ["Pourquoi le jeu n'écrit-il pas sa sauvegarde en texte, comme «
   "Si : ton prénom est écrit en texte dans la sauvegarde (cases 18 à 1E).",
   "C'est l'inverse : le texte est plus facile pour nous, le binaire pour la machine.",
   "Un fichier texte peut contenir des chiffres, écrits comme des caractères."]);
-Q("m6", 1, 3, ["Tu veux savoir à quoi sert la case 14. Quelle est la meilleure méthode ?",
-  "Je sauvegarde, je change seulement la case 14, j'enregistre, je charge et j'observe.",
-  "Je change plusieurs cases d'un coup pour aller plus vite.",
-  "Je mets FF dans toutes les cases.",
+Q("m6", 1, 3, ["Tu veux savoir à quoi sert la case 14. Quelle méthode te le dira à coup sûr ?",
+  "Je note la valeur de la case 14, je la change, j'enregistre, je charge et j'observe ce qui change dans le jeu.",
+  "Je change plusieurs cases au hasard, sans noter lesquelles, et je regarde ce qui se passe.",
+  "Je mets FF dans toutes les cases du fichier.",
   "Je compare debut.sav et portail_1.sav.",
-  "Oui : une seule modification à la fois, sinon on ne sait pas quelle case a fait quoi.",
-  "Si quelque chose change, tu ne sauras pas quelle case en est la cause.",
-  "La signature serait abîmée : le jeu refuserait le fichier.",
+  "Oui : tu sais ce que tu as changé, donc tu sais ce qui a causé l'effet. Changer plusieurs cases à la fois marche aussi, à condition de noter chacune.",
+  "Essayer est une bonne idée, mais sans noter tes changements, tu ne sauras pas quelle case a causé l'effet.",
+  "Mettre FF dans une case pour voir, pourquoi pas. Mais dans toutes, la signature (cases 00 à 02) serait abîmée : le jeu refuserait le fichier.",
   "Dans ces deux fichiers, la case 14 ne change pas : la comparaison ne t'apprend rien sur elle."]);
 Q("m3", 1, 3, ["Tu changes une case dans l'éditeur, puis tu fermes l'explorateur sans cliquer sur Enregistrer. Que devient le fichier ?",
   "Il n'a pas changé : la modification n'a pas été écrite.",
@@ -2531,6 +2638,7 @@ function clearQ() {
   ctrl.q = null; $("ctrlDump").innerHTML = ""; $("ctrlQ").textContent = ""; $("ctrlCh").innerHTML = "";
   $("ctrlNum").textContent = ""; $("ctrlFb").textContent = ""; $("ctrlFb").className = "";
 }
+const LETTRES = ["A", "B", "C", "D"];
 function showQ(cur) {
   const q = QUESTIONS.find((x) => x.id === cur.id);
   if (!q) { gm().cur = null; nextQ(); return; }
@@ -2544,15 +2652,21 @@ function showQ(cur) {
   const box = $("ctrlCh"); box.innerHTML = "";
   cur.order.forEach((k, i) => {
     const b = document.createElement("button"); b.dataset.k = k;
-    b.textContent = (i + 1) + ". " + tx(id + ".c" + k, cur.v);
+    b.textContent = LETTRES[i] + ". " + tx(id + ".c" + k, cur.v);
     b.onclick = () => answerQ(k, b); box.appendChild(b);
   });
-  $("ctrlFb").textContent = ""; $("ctrlFb").className = "";
+  $("ctrlFb").textContent = cur.retry ? tx("ctrl.encore") : ""; $("ctrlFb").className = "";
   $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie });
   const bx = $("ctrl").querySelector(".box"); bx.scrollTop = bx.scrollHeight;
 }
 function nextQ() {
   const m = gm(), tier = Math.min(3, ctrl.serie + 1);
+  if (m.retry) { // après une erreur : la même question, les choix dans un autre ordre
+    const r = m.retry, old = r.order.join(""); let order;
+    do { order = [1, 2, 3, 4].sort(() => Math.random() - 0.5); } while (order.join("") === old);
+    m.cur = { id: r.id, v: r.v, rows: r.rows, order, retry: true }; m.retry = null; m.lock = 0; saveMem();
+    showQ(m.cur); return;
+  }
   let pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier && q.id !== m.last);
   if (!pool.length) pool = QUESTIONS.filter((q) => q.g === ctrl.g && q.tier === tier);
   const inst = makeQ(pick(pool));
@@ -2581,15 +2695,16 @@ function answerQ(k, btn) {
     fb.className = "ok"; fb.textContent = "\u2713 " + tx("ctrl.juste") + " " + tx(id + ".w1", ctrl.q.v);
     sfx(990, 0.12, "triangle", 300, 0.05);
   } else {
-    btn.classList.add("ko"); ctrl.serie = 0;
+    btn.classList.add("ko");
     fb.className = "ko"; fb.textContent = "\u2717 " + tx("ctrl.faux") + " " + tx(id + ".w" + k, ctrl.q.v);
     sfx(160, 0.2, "square", -60, 0.05);
   }
   $("ctrlSerie").textContent = tx("ctrl.serie", { n: ctrl.serie });
   // la question répondue rejoint la liste : on la retrouve en revenant
   m.hist.push({ n: m.hist.length ? m.hist[m.hist.length - 1].n + 1 : 1, q: $("ctrlQ").textContent, rows: ctrl.q.rows,
-    ch: btn.textContent.replace(/^[0-9]\. /, ""), ok, fb: fb.textContent.slice(2) });
+    ch: btn.textContent.replace(/^[A-D0-9]\. /, ""), ok, fb: fb.textContent.slice(2) });
   if (m.hist.length > 12) m.hist = m.hist.slice(-12);
+  m.retry = ok ? null : { id: ctrl.q.q.id, v: ctrl.q.v, rows: ctrl.q.rows, order: (m.cur && m.cur.order) || [1, 2, 3, 4] };
   m.cur = null; m.serie = ctrl.serie;
   if (ok && ctrl.serie >= 3) {
     m.won = true; saveMem();
@@ -2660,8 +2775,8 @@ $("ctrlPass").onclick = () => {
 addEventListener("keydown", (e) => {
   if (!ctrl.open || $("ctrl").hidden) return;
   if (e.target && e.target.closest && e.target.closest("textarea,input")) return;
-  const n = Number(e.key);
-  if (n >= 1 && n <= 4) { const b = $("ctrlCh").querySelectorAll("button")[n - 1]; if (b && !b.disabled) b.click(); }
+  const n = "abcd".indexOf(String(e.key).toLowerCase()) + 1 || Number(e.key);
+  if (n >= 1 && n <= 4) { const b = $("ctrlCh").querySelectorAll("button")[n - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } }
 });
 function drawGuard(g) {
   const x = g.x * T, y = 13 * T, done = ctrlDone[g.n - 1], bob = Math.sin(gtime * 2 + g.n) * 2;
@@ -2672,7 +2787,7 @@ function drawGuard(g) {
   ctx.fillStyle = "#222"; ctx.fillRect(gx + 7, y - 48 + bob, 2, 2); ctx.fillRect(gx + 13, y - 48 + bob, 2, 2);
   ctx.strokeStyle = "#8a6a3a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx + 28, y); ctx.lineTo(gx + 28, y - 60); ctx.stroke();
   ctx.fillStyle = "#ffd84a"; ctx.beginPath(); ctx.arc(gx + 28, y - 62, 5, 0, 6.28); ctx.fill();
-  if (!done) { ctx.fillStyle = "rgba(255,230,160,.9)"; ctx.font = "bold 11px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center"; ctx.fillText("Halte !", gx + 11, y - 64 + bob); }
+  if (!done) { ctx.fillStyle = "rgba(255,230,160,.9)"; ctx.font = "bold 13px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center"; ctx.fillText("Halte !", gx + 11, y - 64 + bob); }
 }
 
 /* ================= Bloc-notes : voir le fichier comme du texte ================= */
@@ -2742,7 +2857,7 @@ function renderProfQ() {
       box.appendChild(c);
     }
   }
-  for (const id of ["ctrl.serie", "ctrl.juste", "ctrl.faux", "ctrl.attends", "ctrl.passer", "ctrl.quitter", "ctrl.deja", "ctrl.ta", "ctrl.num", "ctrl.prochaine", "syn.titre", "syn.q1", "syn.q2", "syn.q3", "syn.court", "syn.ok", "ret.ferme", "ret.toi"]) box.appendChild(txField(id, "Fenêtre du gardien"));
+  for (const id of ["ctrl.serie", "ctrl.juste", "ctrl.faux", "ctrl.attends", "ctrl.encore", "ctrl.passer", "ctrl.quitter", "ctrl.deja", "ctrl.ta", "ctrl.num", "ctrl.prochaine", "syn.titre", "syn.q1", "syn.q2", "syn.q3", "syn.court", "syn.ok", "ret.ferme", "ret.toi"]) box.appendChild(txField(id, "Fenêtre du gardien"));
 }
 function renderProfTx() {
   const box = $("profTx"), f = $("profTxFind").value.trim().toLowerCase(); box.innerHTML = "";
@@ -2819,6 +2934,15 @@ $("bilanEdit").onclick = () => { bilanEdit = !bilanEdit; renderBilan(); };
 $("bBilanW").onclick = () => { location.hash = "#bilan"; };
 $("profBilan").onclick = () => { location.hash = "#bilan"; };
 addEventListener("hashchange", bilanShow); bilanShow();
+
+/* ================= Page cours (#cours) ================= */
+function coursShow() {
+  const on = location.hash === "#cours"; $("cours").hidden = !on;
+  if (on) { renderRetenir($("coursRet")); setTimeout(() => $("coursBack").focus(), 30); }
+}
+$("coursBack").onclick = () => { history.replaceState(null, "", location.pathname + location.search); coursShow(); cv.focus(); };
+$("bCours").onclick = () => { location.hash = "#cours"; };
+addEventListener("hashchange", coursShow); coursShow();
 
 /* Missions : leurs textes passent aussi par le catalogue */
 MISSIONS.forEach((m, i) => {
