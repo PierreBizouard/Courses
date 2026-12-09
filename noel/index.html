@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contractuel Evil</title>
+  <script type="module" crossorigin src="./assets/index-D_Du1wCQ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CGsgGAnC.css">
+</head>
+<body>
+<div id="jeu">
+  <canvas id="scene"></canvas>
+  <div id="etiquettes"></div>
+  <div id="sang-ecran"></div>
+  <div id="fondu"></div>
+  <header id="hud" hidden>
+    <div class="bloc" id="hud-sang"><span class="lib" data-tx="hud.sang"></span><span id="gouttes"></span><span id="vies-texte"></span></div>
+    <div class="bloc" id="hud-vague"></div>
+    <div class="bloc"><span class="lib" data-tx="hud.score"></span><b id="hud-score">0</b></div>
+    <div class="bloc"><span class="lib" data-tx="hud.serie"></span><b id="hud-serie">0</b><span id="hud-multi"></span></div>
+    <div class="bloc"><b id="hud-vitesse">0</b><span class="lib" data-tx="hud.vitesse"></span></div>
+    <div class="bloc"><b id="hud-distance">0</b><span class="lib" data-tx="hud.distance"></span></div>
+    <button id="bouton-son"></button>
+    <button id="bouton-pause" data-tx="hud.pause"></button>
+  </header>
+  <div id="annonce"></div>
+  <div id="recharge" hidden><div id="recharge-mot"></div><div id="recharge-consigne" data-tx="recharge.consigne"></div></div>
+  <div id="chargeur" hidden><span class="lib" data-tx="hud.balles"></span><span id="cartouches"></span></div>
+  <div id="definition"></div>
+  <section id="accueil" class="panneau" hidden></section>
+  <section id="mission" class="panneau" hidden></section>
+  <section id="fin" class="panneau" hidden></section>
+  <section id="pause" class="panneau" hidden></section>
+  <section id="scores" class="panneau" hidden></section>
+  <div id="chargement">
+    <div class="titre" data-tx="chargement"></div>
+    <div id="barre"><i id="barre-pleine"></i></div>
+    <div id="barre-texte"></div>
+  </div>
+</div>
+</body>
+</html>

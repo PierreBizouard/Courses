@@ -1,0 +1,5 @@
+Modèles de la Nuit du clavier, faits pour ce jeu (pas de pack extérieur).
+Sources Blockbench : assets-src/blockbench/nuit-du-clavier/*.bbmodel
+Première version fabriquée par : node scripts/blockbench/nuit-du-clavier.mjs
+Pour retoucher un modèle : ouvrir son .bbmodel dans Blockbench, puis Fichier > Exporter > glTF binaire (.glb),
+échelle 16, textures intégrées, par-dessus le fichier de ce dossier (docs/ASSETS.md).

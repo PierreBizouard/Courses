@@ -1,0 +1,39 @@
+Sons de Contractuel Evil (la Nuit du clavier). Tous libres de droits, téléchargés les 8 et 9 décembre 2026.
+Les fichiers d'origine sont dans assets-src/sons/ ; ceux d'ici ont été raccourcis et passés en mono par ffmpeg.
+
+BigSoundBank (Joseph Sardin), licence CC0, domaine public :
+  tir-magnum.mp3      « Shot in .357 Magnum 9mm », n° 0438        https://bigsoundbank.com/sound-0438-shot-in-357-magnum-9-mm.html
+  clic-a-vide.mp3     « Empty firecracker gun #1 », n° 2003       https://bigsoundbank.com/detail-2003-empty-firecracker-gun-1.html
+  chouette.ogg        « Tawny Owl #1 », n° 1763                   https://bigsoundbank.com/tawny-owl-1-s1763.html
+  grillons.ogg        « Field cricket », n° 1020 (24 s, en boucle) https://bigsoundbank.com/field-cricket-s1020.html
+  chien.mp3           « Barking of a Spitz », n° 0682             https://bigsoundbank.com/barking-of-a-spitz-s0682.html
+  cochon.mp3          « Grumpy pig, with the mouth #1 », n° 1658 (imitation à la bouche)  https://bigsoundbank.com/grumpy-pig-1-s1658.html
+  chauve-souris.ogg   « Cries of bats », n° 0458 (4 s)            https://bigsoundbank.com/cries-of-bats-s0458.html
+  corbeau.mp3         « Crow #3 », n° 2766                        https://bigsoundbank.com/crow-3-s2766.html
+  escalier.ogg        « Footsteps (barefoot on wooden stairs) », n° 0181  https://bigsoundbank.com/footsteps-barefoot-on-wooden-stairs-s0181.html
+
+Wikimedia Commons, domaine public ou CC0 :
+  loup.ogg            « Wolf howls.ogg » (12 s)                   https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
+  ours.ogg            « Yellowstone sound library - Grizzly Bears Roar - 001.mp3 » (National Park Service, États-Unis)
+  rire-mauvais.ogg    « Evil laugh.ogg », CC0                     https://commons.wikimedia.org/wiki/File:Evil_laugh.ogg
+  cri.ogg             « Nick121087 - Demonic Woman Scream (cc0) (freesound).mp3 », CC0
+
+Wikimedia Commons, licences qui demandent de citer l'auteur :
+  hyene.oga           « Giggling call of a spotted hyena (Crocuta crocuta) », CC BY 2.0.
+                      Mathevon N, Koralek A, Weldele M, Glickman S, Theunissen F (2010), « What the hyena's laugh tells »,
+                      BMC Ecology, DOI 10.1186/1472-6785-10-9.
+  rires-lutins.ogg    « Four Years Old child laughing.ogg », par morgantj, CC BY 3.0
+                      https://commons.wikimedia.org/wiki/File:Four_Years_Old_child_laughing.ogg  (passé en mono)
+  hohoho.ogg          « LL-Q1860 (eng)-Vealhurl-ho, ho, ho.wav », par Vealhurl (Lingua Libre), CC BY-SA 4.0
+                      https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-ho,_ho,_ho.wav  (converti en ogg ;
+                      ce fichier reste sous CC BY-SA 4.0). À remplacer si l'enseignant enregistre son propre « ho, ho, ho ».
+
+La Toccata de l'église n'est pas un fichier : elle est jouée par synthèse (src/son.ts). L'œuvre de Bach est dans le domaine public.
+
+Pour changer un son : déposer le fichier ici (mp3, ogg ou wav) et le déclarer dans sons.json.
+  "tir"      : chaque lettre juste (joué court et doucement) et, sans "coup", le mot fini (en entier, plus grave, fort).
+  "clic"     : faute de frappe et chargeur vide (joué deux fois : clic clic).
+  "grillons" : en boucle, tout bas, pendant la partie.
+  "chouette", "loup", "corbeau", "hyene", "ours" : ambiance au loin ; "chien", "cochon", "chauve-souris", "ours" : cris des bêtes.
+  "rires", "rire-mauvais", "hohoho", "cri", "escalier" : la maison (rires des lutins, rire du Père Noël, cri du lutin, marches).
+Sans sons.json, le jeu joue des sons de synthèse et n'a pas d'ambiance.
