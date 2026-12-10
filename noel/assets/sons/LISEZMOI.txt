@@ -11,6 +11,11 @@ BigSoundBank (Joseph Sardin), licence CC0, domaine public :
   chauve-souris.ogg   « Cries of bats », n° 0458 (4 s)            https://bigsoundbank.com/cries-of-bats-s0458.html
   corbeau.mp3         « Crow #3 », n° 2766                        https://bigsoundbank.com/crow-3-s2766.html
   escalier.ogg        « Footsteps (barefoot on wooden stairs) », n° 0181  https://bigsoundbank.com/footsteps-barefoot-on-wooden-stairs-s0181.html
+  Ajoutés le 10 décembre 2026 :
+  moteur.ogg          « Car, Starting and Departure », n° 0189 (Citroën Saxo), de 1,2 à 4,6 s : le moteur au ralenti, joué en boucle
+                      https://bigsoundbank.com/sound-0189-car-starting-and-departure.html
+  fantome.ogg         « Ghost #2 », n° 2047                         https://bigsoundbank.com/ghost-2-s2047.html
+  sorciere.ogg        « Strident Laughter », n° 0489 (ricanement de sorcière)  https://bigsoundbank.com/strident-laughter-s0489.html
 
 Wikimedia Commons, domaine public ou CC0 :
   loup.ogg            « Wolf howls.ogg » (12 s)                   https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
@@ -27,6 +32,9 @@ Wikimedia Commons, licences qui demandent de citer l'auteur :
   hohoho.ogg          « LL-Q1860 (eng)-Vealhurl-ho, ho, ho.wav », par Vealhurl (Lingua Libre), CC BY-SA 4.0
                       https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-ho,_ho,_ho.wav  (converti en ogg ;
                       ce fichier reste sous CC BY-SA 4.0). À remplacer si l'enseignant enregistre son propre « ho, ho, ho ».
+  depart-course.ogg   « Mercedes-Benz W196 (1954).ogg », par Edvvc, CC BY-SA 3.0 (une voiture de course qui démarre, Goodwood 2009)
+                      https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W196_(1954).ogg  (de 10 à 20 s, passé en mono ;
+                      ce fichier reste sous CC BY-SA 3.0)
 
 La Toccata de l'église n'est pas un fichier : elle est jouée par synthèse (src/son.ts). L'œuvre de Bach est dans le domaine public.
 
