@@ -134,6 +134,7 @@ label.chk input{width:auto}
 #ctrlCh button.ko{outline:none;border:2px solid #b3261e;background:#fbeceb;color:#1d2433}
 #ctrlFb.ko{color:#b3261e}#ctrlFb.ok{color:#1a7f37}
 #ctrl .cdump th{color:#5b6476}
+.cdump caption{caption-side:top;text-align:left;font:italic 12px var(--f-body);color:#5b6476;padding-bottom:3px}
 #ctrlHist{display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #c8ceda;padding-bottom:10px}
 #ctrlHist h4{margin:0;font:600 11px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:#5b6476}
 #ctrlHist .hq{border:1px solid #e1e5ec;border-left:4px solid #1a7f37;border-radius:6px;padding:6px 10px;background:#fafbfc;display:flex;flex-direction:column;gap:4px;font-size:14px}
@@ -142,6 +143,17 @@ label.chk input{width:auto}
 #ctrlHist .hqq{font-weight:600}
 #ctrlHist .hqf{color:#5b6476;font-size:13px}
 #ctrl .box>*{flex-shrink:0}#ctrl .box>:empty{display:none}
+/* Aide-mémoire hexa et lettres (fenêtre des gardiennes et cours) */
+.aideHex{background:#f6f7f9;border:1px solid #c8ceda;border-radius:8px;padding:6px 10px;color:#1d2433;font-size:14px}
+.aideHex summary{cursor:pointer;font-weight:700;color:#1f5fbf}
+.aideHex .aideIn{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.aideHex p{margin:0;line-height:1.4}
+.aideHex .tw{overflow-x:auto}
+.aideHex table{border-collapse:collapse;font:12px var(--f-mono);margin:0}
+.aideHex th,.aideHex td{border:1px solid #c8ceda;padding:2px 4px;text-align:center;min-width:22px}
+.aideHex th{background:#e3eaf6;color:#1f5fbf}
+.aideHex td,#ctrl .aideHex td,#cours .aideHex td{color:#1d2433;background:#fff;opacity:1}
+.aideHex td.l{font-weight:700}
 #ctrl .pros{background:#eef4fd;border:1px solid #c9daf5;border-left:4px solid #1f5fbf;border-radius:6px;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
 #ctrl .pros h4,.retenir h4{margin:0;font:600 11px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:#1f5fbf}
 #ctrl .pros p{margin:0;line-height:1.45}
@@ -230,6 +242,7 @@ label.chk input{width:auto}
 #cours th{background:#f0f3f8;font-weight:600}
 #cours .mono{font-family:var(--f-mono)}
 #cours .retenir .rc{background:#f6f7f9;border-color:#c8ceda}
+#cours .aideHex table{font:12px var(--f-mono)}#cours .aideHex td,#cours .aideHex th{padding:2px 4px}#cours .aideHex th{background:#e3eaf6;color:#1f5fbf}
 @media (max-width:600px){#cours{padding:8px}#cours .in{padding:14px 12px}}
 #mFiche{position:fixed;inset:0;z-index:96;background:rgba(5,8,16,.72);display:flex;align-items:center;justify-content:center;padding:16px}
 #mFiche .box{background:#fff;color:#1d2433;border-top:6px solid #1f5fbf;border-radius:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px;color-scheme:light}
@@ -365,6 +378,7 @@ body.touch{padding-block:8px}
     <p id="ctrlIntro"></p>
     <div id="ctrlHist" hidden></div>
     <p id="ctrlNum"></p>
+    <details class="aideHex" id="ctrlAide"><summary>Aide-mémoire : lire l'hexa et les lettres</summary><div class="aideIn"></div></details>
     <div id="ctrlDump"></div>
     <p id="ctrlQ"></p>
     <div id="ctrlCh"></div>
@@ -421,6 +435,7 @@ body.touch{padding-block:8px}
       <tr><th>Hexa</th><td class="mono">05</td><td class="mono">0A</td><td class="mono">0F</td><td class="mono">10</td><td class="mono">2C</td><td class="mono">FF</td></tr></table>
     <p>Pour lire un nombre hexa : le chiffre de gauche compte les paquets de 16. Par exemple 2C = 2 × 16 + 12 = 44.</p>
     <p>Pour un nombre plus grand que 255, on prend <b>deux octets</b> : le premier compte les paquets de 256. Par exemple 01 2C = 1 × 256 + 44 = 300.</p>
+    <details class="aideHex" open><summary>Les tables : hexa vers décimal, et codes des lettres</summary><div class="aideIn"></div></details>
 
     <h3>4. Fichier texte, fichier binaire</h3>
     <ul>
@@ -2545,7 +2560,7 @@ Q("r_case", 2, 1, ["Dans quelle case sont rangées les vies ?", "07", "05", "08"
   "05, c'est X : la position du héros dans le niveau.",
   "08 et 09 rangent les munitions, sur deux octets.",
   "0C, ce sont les pièces."]);
-Q("r_vies", 2, 1, ["Voici la première ligne d'une sauvegarde. Combien de vies ?", "{v}", "{t}", "{y}", "{a}",
+Q("r_vies", 2, 1, ["Voici la première ligne d'une sauvegarde, en hexa. Combien de vies ? Réponds en décimal.", "{v}", "{t}", "{y}", "{a}",
   "Oui : la case 07 vaut {h} en hexa, soit {v} en décimal.",
   "Tu as lu {h} comme un nombre décimal. En hexa, {h} vaut {v}.",
   "{y}, c'est la case 06 : la position Y.",
@@ -2555,12 +2570,12 @@ Q("r_vies", 2, 1, ["Voici la première ligne d'une sauvegarde. Combien de vies ?
   const b = fakeSave({ 7: v, 6: y, 9: a });
   return { v: { v, t: Number(toHex(v)), h: toHex(v), y, a }, rows: [row("", b, 0)] };
 });
-Q("r_nom", 2, 2, ["Voici la deuxième ligne d'une sauvegarde. Les cases 18 à 1E rangent un prénom, une lettre par octet (41 = A, 42 = B, 43 = C...). Quel prénom ?",
+Q("r_nom", 2, 2, ["Voici la deuxième ligne d'une sauvegarde. Les cases 18 à 1E rangent un prénom, une lettre par octet. Les codes sont en hexa : 41 = A, 42 = B, 43 = C... (toutes les lettres sont dans l'aide-mémoire). Quel prénom ?",
   "{nom}", "{envers}", "Aucun : ce sont des nombres.", "{decale}",
   "Oui : chaque octet est le code d'une lettre (code ASCII). C'est du texte rangé dans un fichier binaire.",
   "Les lettres se lisent dans l'ordre des cases, de 18 vers 1E.",
   "Ces nombres sont des codes de lettres : 41 = A, 42 = B... Un texte est rangé comme des nombres.",
-  "Recompte : 41 = A, 42 = B, 43 = C... Chaque code donne une seule lettre."], () => {
+  "Recompte avec la table des lettres de l'aide-mémoire : 41 = A, 42 = B, 43 = C... Chaque code donne une seule lettre."], () => {
   const nom = pick(["LEA", "TOM", "INES", "NOAH", "JADE", "ADAM", "EMMA", "LOUIS", "HUGO", "NINA"]);
   const envers = nom.split("").reverse().join(""), decale = nom.split("").map((c) => String.fromCharCode(c.charCodeAt(0) === 90 ? 65 : c.charCodeAt(0) + 1)).join("");
   if (envers === nom) return null;
@@ -2587,7 +2602,7 @@ Q("r_cmp", 2, 2, ["Entre la sauvegarde A et la sauvegarde B, qu'est-il arrivé ?
   const non = (pr) => pr.filter((e) => !ok.includes(e)).map((e) => tx("ev.non." + e)).concat(ok.filter((e) => !pr.includes(e)).map((e) => tx("ev.oui." + e))).join(" Et ");
   return { v: { ok: say2(ok), f1: say2(others[0]), f2: say2(others[1]), f3: say2(others[2]), n1: non(others[0]), n2: non(others[1]), n3: non(others[2]) }, rows: [row("A", ba, 0), row("B", bb, 0)] };
 });
-Q("r_x", 2, 3, ["Entre A et B, de combien de cases le héros a-t-il avancé ? Réponds en décimal.", "{k}", "{kh}", "{xb}", "{xa}",
+Q("r_x", 2, 3, ["Entre A et B (octets en hexa), de combien de cases le héros a-t-il avancé ? Réponds en décimal.", "{k}", "{kh}", "{xb}", "{xa}",
   "Oui : X passe de {ha} à {hb} en hexa, c'est-à-dire de {xa} à {xb} : {k} cases.",
   "{kh}, c'est la réponse écrite en hexa. En décimal, ça fait {k}.",
   "{xb}, c'est la position X dans B, pas le chemin parcouru.",
@@ -2598,7 +2613,7 @@ Q("r_x", 2, 3, ["Entre A et B, de combien de cases le héros a-t-il avancé ? R�
 });
 
 // ---- Gardien 3 : hexa et limites ----
-Q("h_conv", 3, 1, ["Tu veux {n} roquettes. Qu'écris-tu dans la case 0A ?", "{h}", "{n}", "{rev}", "{off}",
+Q("h_conv", 3, 1, ["Tu veux {n} roquettes ({n} en décimal). Qu'écris-tu dans la case 0A ? Dans la sauvegarde, on écrit en hexa.", "{h}", "{n}", "{rev}", "{off}",
   "Oui : {n} = {a} × 16 + {b}, donc {h} en hexa.",
   "{n} est le nombre en décimal. Écrit dans la case, {n} se lit en hexa et vaut {v2}.",
   "Les chiffres sont à l'envers : le premier chiffre compte les seizaines.",
@@ -2607,7 +2622,7 @@ Q("h_conv", 3, 1, ["Tu veux {n} roquettes. Qu'écris-tu dans la case 0A ?", "{h}
   if (new Set([h, String(n), rev, off]).size < 4) return null;
   return { v: { n, h, rev, off, a: n >> 4, b: n & 15, v2: parseInt(String(n), 16) } };
 });
-Q("h_dec", 3, 2, ["La case 0A (les roquettes) vaut {s}. Combien de roquettes ?", "{v}", "{s}", "{r}", "{w}",
+Q("h_dec", 3, 2, ["La case 0A (les roquettes) vaut {s} en hexa. Combien de roquettes ? Réponds en décimal.", "{v}", "{s}", "{r}", "{w}",
   "Oui : {s} en hexa, c'est {a} × 16 + {b} = {v}.",
   "Tu as lu {s} comme un nombre décimal. En hexa, {s} vaut {v}.",
   "Le premier chiffre compte les seizaines, pas les unités : {s} vaut {v}.",
@@ -2616,7 +2631,7 @@ Q("h_dec", 3, 2, ["La case 0A (les roquettes) vaut {s}. Combien de roquettes ?",
   if (new Set([v, Number(s2), r, w]).size < 4) return null;
   return { v: { s: s2, v, r, w, a, b, a16: a * 16 } };
 });
-Q("h_lim_ko", 3, 3, ["Ton sac tient 50 roquettes au plus. Tu écris {s} dans la case 0A, tu enregistres et tu charges. Que se passe-t-il ?",
+Q("h_lim_ko", 3, 3, ["Ton sac tient 50 roquettes au plus. Tu écris {s} (en hexa) dans la case 0A, tu enregistres et tu charges. Que se passe-t-il ?",
   "Le sac craque : je perds toutes mes roquettes.", "J'ai {s} roquettes.", "Le jeu refuse le fichier.", "J'ai 50 roquettes, le reste tombe.",
   "Oui : {s} en hexa vaut {v}, plus que 50.",
   "{s} est écrit en hexa : ça fait {v} roquettes, trop pour le sac.",
@@ -2624,7 +2639,7 @@ Q("h_lim_ko", 3, 3, ["Ton sac tient 50 roquettes au plus. Tu écris {s} dans la 
   "Le sac ne trie pas : au-delà de 50, il craque et tout est perdu."], () => {
   const v = pick(digitsHex(51, 73)); return { v: { s: toHex(v), v } };
 });
-Q("h_lim_ok", 3, 3, ["Ton sac tient 50 roquettes au plus. Tu écris {s} dans la case 0A, tu enregistres et tu charges. Que se passe-t-il ?",
+Q("h_lim_ok", 3, 3, ["Ton sac tient 50 roquettes au plus. Tu écris {s} (en hexa) dans la case 0A, tu enregistres et tu charges. Que se passe-t-il ?",
   "J'ai {v} roquettes.", "J'ai {s} roquettes.", "Le sac craque : je perds toutes mes roquettes.", "Le jeu refuse le fichier.",
   "Oui : {s} en hexa vaut {v}, le sac tient.",
   "{s} est écrit en hexa : ça fait {v}.",
@@ -2634,7 +2649,7 @@ Q("h_lim_ok", 3, 3, ["Ton sac tient 50 roquettes au plus. Tu écris {s} dans la 
 });
 
 // ---- Gardien 4 : deux octets ----
-Q("d_read", 4, 1, ["Les cases 08 et 09 (les munitions) valent {h1} {h2}. Combien de munitions ?", "{n}", "{lo}", "{sum}", "{inv}",
+Q("d_read", 4, 1, ["Les cases 08 et 09 (les munitions) valent {h1} {h2} en hexa. Combien de munitions ? Réponds en décimal.", "{n}", "{lo}", "{sum}", "{inv}",
   "Oui : la case 08 compte les paquets de 256. {hi} × 256 + {lo} = {n}.",
   "Tu as lu seulement la case 09. La case 08 compte les paquets de 256.",
   "On n'additionne pas : la case 08 vaut 256 fois plus.",
@@ -2644,7 +2659,7 @@ Q("d_read", 4, 1, ["Les cases 08 et 09 (les munitions) valent {h1} {h2}. Combien
   if (new Set([n, lo, hi + lo, lo * 256 + hi]).size < 4) return null;
   return { v: { h1: toHex(hi), h2: toHex(lo), hi, lo, n, sum: hi + lo, inv: lo * 256 + hi } };
 });
-Q("d_write", 4, 2, ["Tu veux {n} munitions. Qu'écris-tu dans les cases 08 et 09 ?", "{h1} {h2}", "{h2} {h1}", "00 {h2}", "{d1} {d2}",
+Q("d_write", 4, 2, ["Tu veux {n} munitions ({n} en décimal). Qu'écris-tu dans les cases 08 et 09, en hexa ?", "{h1} {h2}", "{h2} {h1}", "00 {h2}", "{d1} {d2}",
   "Oui : {n} = {hi} × 256 + {lo}, donc {h1} puis {h2}.",
   "C'est à l'envers : la case de gauche (08) compte les paquets de 256.",
   "Il manque les paquets de 256 : ça ne ferait que {lo} munitions.",
@@ -2654,7 +2669,7 @@ Q("d_write", 4, 2, ["Tu veux {n} munitions. Qu'écris-tu dans les cases 08 et 09
   if (new Set([o.h1 + o.h2, o.h2 + o.h1, "00" + o.h2, o.d1 + o.d2]).size < 4) return null;
   return { v: o };
 });
-Q("d_lim", 4, 3, ["Ta cartouchière tient 999 munitions au plus. Pour {n} munitions, tu écris {h2} {h1} dans les cases 08 et 09. Que se passe-t-il ?",
+Q("d_lim", 4, 3, ["Ta cartouchière tient 999 munitions au plus. Pour {n} munitions, tu écris {h2} {h1} (en hexa) dans les cases 08 et 09. Que se passe-t-il ?",
   "La cartouchière explose : je perds toutes mes munitions.", "J'ai {n} munitions.", "J'ai {lo} munitions.", "Le jeu remet les cases dans le bon ordre.",
   "Oui : à l'envers, {h2} {h1} vaut {sw}, bien plus que 999.",
   "L'ordre compte : {h2} {h1} vaut {sw}, pas {n}.",
@@ -2716,9 +2731,24 @@ function fixedQ(g, i) {
   return (FIXE[k] = { id: e.id, q, lettre: e.lettre, v: inst.v, rows: inst.rows, order: canonOrder(e.lettre), rang: i + 1, rappel: !!e.rappel, g0: e.g0 });
 }
 const inSeq = (g, id) => seqOf(g).some((x) => x.id === id && !x.rappel);
+/* Aide-mémoire (fenêtre des gardiennes, cours) : l'hexa en clair, la table hexa vers décimal, les codes des lettres. */
+function aideHexHTML() {
+  const H = "0123456789ABCDEF".split("");
+  let t = '<div class="tw"><table><tr><th></th>' + H.map((c) => "<th>" + c + "</th>").join("") + "</tr>";
+  for (let a = 0; a < 16; a++) t += "<tr><th>" + H[a] + "</th>" + H.map((_, b) => "<td>" + (a * 16 + b) + "</td>").join("") + "</tr>";
+  t += "</table></div>";
+  const lettres = (de, a) => { const l = []; for (let c = de; c <= a; c++) l.push(c); return l; };
+  const ligne = (l) => "<tr><th>Lettre</th>" + l.map((c) => '<td class="l">' + String.fromCharCode(c) + "</td>").join("") + "</tr><tr><th>Hexa</th>" + l.map((c) => "<td>" + toHex(c) + "</td>").join("") + "</tr>";
+  const asc = '<div class="tw"><table>' + ligne(lettres(65, 77)) + ligne(lettres(78, 90)) + "</table></div>";
+  return "<p>Dans le jeu, les octets et les numéros de case sont écrits en <b>hexa</b> (base 16) : 0 à 9, puis A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Le chiffre de gauche compte les paquets de 16 : 2C = 2 × 16 + 12 = 44.</p>" +
+    "<p><b>Hexa vers décimal.</b> La ligne donne le chiffre de gauche, la colonne celui de droite. Exemple : ligne 2, colonne C, on lit 44.</p>" + t +
+    "<p><b>Les lettres (codes ASCII).</b> Chaque lettre du prénom est rangée dans un octet, avec ce code en hexa. 20 = espace, 30 à 39 = chiffres 0 à 9, 00 = case vide (fin du prénom).</p>" + asc;
+}
+document.querySelectorAll(".aideHex .aideIn").forEach((d) => { d.innerHTML = aideHexHTML(); });
+
 function dumpRowsHTML(rows) {
   if (!rows.length) return "";
-  let h = '<table class="cdump"><tr><th></th>' + rows[0].bytes.map((_, i) => "<th>" + toHex(rows[0].off + i) + "</th>").join("") + "</tr>";
+  let h = '<table class="cdump"><caption>Octets écrits en hexa. En haut : le numéro de chaque case, en hexa aussi.</caption><tr><th></th>' + rows[0].bytes.map((_, i) => "<th>" + toHex(rows[0].off + i) + "</th>").join("") + "</tr>";
   const multi = rows.length > 1;
   for (const r of rows) {
     h += "<tr><th>" + (r.label ? r.label + " " : "") + toHex(r.off) + "</th>" + r.bytes.map((v, i) => {
