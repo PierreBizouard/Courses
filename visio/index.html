@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visio et jeu</title>
+<style>
+/* Une seule page pour la visio (Jitsi) et le jeu, pensée pour l'iPhone :
+   en portrait la visio en haut et le jeu dessous, en paysage côte à côte.
+   Sans paramètres, la page montre au professeur le formulaire qui fabrique le lien de l'élève. */
+:root{--bg:#10151c;--fg:#e8edf3;--muted:#9aa7b6;--line:#2a3442;--accent:#3cc39a;--accent-fg:#0b1310;--card:#18202b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- Mode élève : visio + jeu ---------- */
+#duo{display:none;position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  grid-template-rows:var(--haut,38%) auto minmax(0,1fr);grid-template-columns:100%}
+#duo.on{display:grid}
+#visio,#jeu{min-height:0;min-width:0;position:relative;background:#000}
+#visio iframe,#jeu iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.barre{display:flex;gap:6px;align-items:center;justify-content:center;padding:4px 6px;background:var(--card);border-block:1px solid var(--line)}
+.barre button,.barre a{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:4px 10px;font-size:13px;text-decoration:none;white-space:nowrap}
+.barre button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+@media (orientation:landscape){
+  #duo{grid-template-rows:100%;grid-template-columns:var(--gauche,36%) auto minmax(0,1fr)}
+  .barre{flex-direction:column;border-block:0;border-inline:1px solid var(--line)}
+}
+.panne{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;padding:16px;color:var(--muted)}
+.panne a{color:var(--accent)}
+
+/* ---------- Mode professeur : fabriquer le lien ---------- */
+#prof{display:none;max-width:720px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left)) 48px}
+#prof.on{display:block}
+h1{font-size:1.7rem;margin:0 0 6px}
+.intro,.note{color:var(--muted)}
+form{display:grid;gap:14px;margin:20px 0}
+label{display:grid;gap:4px;font-weight:600}
+label small{font-weight:400;color:var(--muted)}
+input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.sortie{display:grid;gap:12px;margin-top:8px}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.ligne input{font:13px ui-monospace,Consolas,monospace}
+.ligne button,.ok{padding:9px 12px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-weight:600}
+.ligne button.fait{background:var(--accent);color:var(--accent-fg)}
+.err{color:#ff8f8f;min-height:1.2em;margin:0}
+</style>
+</head>
+<body>
+
+<div id="duo" role="main">
+  <section id="visio" aria-label="Visio"></section>
+  <nav class="barre" aria-label="Disposition">
+    <button type="button" data-taille="petit" aria-pressed="false" title="Visio plus petite">Jeu +</button>
+    <button type="button" data-taille="moyen" aria-pressed="true" title="Partage par défaut">½</button>
+    <button type="button" data-taille="grand" aria-pressed="false" title="Visio plus grande">Visio +</button>
+    <a id="aPart" target="_blank" rel="noopener">Visio à part</a>
+  </nav>
+  <section id="jeu" aria-label="Jeu"></section>
+</div>
+
+<div id="prof">
+  <h1>Visio et jeu sur une seule page</h1>
+  <p class="intro">Pour un élève sur téléphone : la visio Jitsi et le jeu dans la même page, sans changer d'onglet. Collez le lien du jeu (celui de la page « Liens des jeux SNT », avec le suivi), puis envoyez le lien de l'élève.</p>
+  <form id="f">
+    <label>Lien du jeu
+      <small>Un lien de pierrebizouard.github.io/Courses/, par exemple le Donjon des Octets du groupe.</small>
+      <input id="fJeu" type="url" required placeholder="https://pierrebizouard.github.io/Courses/savedonjon/?t=…">
+    </label>
+    <label>Nom de la salle Jitsi
+      <small>Choisi au hasard pour que personne d'autre ne tombe dessus. Le même nom pour toute la séance.</small>
+      <input id="fSalle" required pattern="[A-Za-z0-9_\-]{6,80}">
+    </label>
+    <label>Serveur Jitsi
+      <small>Si la visio ne démarre pas sur l'un, prenez-en un autre (et refaites le lien).</small>
+      <select id="fServeur"></select>
+    </label>
+    <p class="err" id="fErr" role="alert"></p>
+    <button class="ok" type="submit">Fabriquer les liens</button>
+  </form>
+  <div class="sortie" id="sortie" hidden>
+    <div><b>Lien de l'élève</b> (visio + jeu)
+      <div class="ligne"><input id="oEleve" readonly><button type="button" data-copie="oEleve">Copier</button></div></div>
+    <div><b>Votre lien</b> (la visio seule, sur le PC)
+      <div class="ligne"><input id="oProf" readonly><button type="button" data-copie="oProf">Copier</button></div></div>
+    <p class="note">Ouvrez votre lien en premier : sur ces serveurs, la première personne arrivée ouvre la salle. Chaque élève tape son prénom à l'entrée de la visio.</p>
+  </div>
+</div>
+
+<script>
+// Serveurs Jitsi publics dont la page accepte d'être intégrée (vérifié le 2026-12-11 :
+// pas d'en-tête X-Frame-Options ni de frame-ancestors). meet.jit.si n'en fait plus partie.
+const SERVEURS=[
+  ["visio.chapril.org","Chapril (association April, France)"],
+  ["meet.evolix.org","Evolix (France)"],
+  ["jitsi.hadoly.fr","Hadoly (Lyon)"],
+];
+// Le jeu ne peut venir que de ce site : la page n'affiche pas n'importe quelle adresse.
+const SITE="https://pierrebizouard.github.io/Courses/";
+
+const p=new URLSearchParams(location.search);
+const salle=p.get("salle"), serveur=p.get("srv")||SERVEURS[0][0], jeu=p.get("jeu");
+const salleOk=s=>/^[A-Za-z0-9_\-]{6,80}$/.test(s||"");
+const serveurOk=d=>SERVEURS.some(([x])=>x===d);
+// jeu = chemin relatif à SITE (ex. "savedonjon/?t=…"), sans protocole ni remontée.
+const jeuOk=j=>!!j&&!/^[a-z]+:|^\/\/|\.\./i.test(j)&&!j.startsWith("/");
+
+if(salleOk(salle)&&serveurOk(serveur)&&jeuOk(jeu)) eleve(); else prof();
+
+function eleve(){
+  const duo=document.getElementById("duo");duo.classList.add("on");
+  document.title="Visio et jeu";
+  // Le jeu
+  const fj=document.createElement("iframe");
+  fj.src=SITE+jeu;fj.title="Jeu";fj.allow="fullscreen; autoplay";
+  document.getElementById("jeu").append(fj);
+  // La visio
+  const lienPart="https://"+serveur+"/"+encodeURIComponent(salle);
+  document.getElementById("aPart").href=lienPart;
+  const zone=document.getElementById("visio");
+  const panne=msg=>{zone.innerHTML=`<div class="panne"><p>${msg}</p><p><a href="${lienPart}" target="_blank" rel="noopener">Ouvrir la visio à part</a></p></div>`};
+  const s=document.createElement("script");
+  s.src="https://"+serveur+"/external_api.js";
+  s.onerror=()=>panne("Le serveur de visio ne répond pas.");
+  s.onload=()=>{
+    try{
+      new JitsiMeetExternalAPI(serveur,{
+        roomName:salle,parentNode:zone,width:"100%",height:"100%",lang:"fr",
+        configOverwrite:{
+          disableDeepLinking:true,          // sinon l'iPhone propose l'application au lieu de la visio
+          prejoinConfig:{enabled:true},     // l'élève tape son prénom et règle micro/caméra
+          startWithAudioMuted:true,
+          disableInviteFunctions:true,
+          toolbarButtons:["microphone","camera","chat","raisehand","tileview","hangup"],
+        },
+        interfaceConfigOverwrite:{MOBILE_APP_PROMO:false,SHOW_JITSI_WATERMARK:false},
+      });
+      // L'API place l'iframe ; on la cale sur la zone.
+      const fv=zone.querySelector("iframe");if(fv){fv.style.position="absolute";fv.style.inset="0"}
+    }catch(e){panne("La visio n'a pas pu démarrer.")}
+  };
+  document.head.append(s);
+  // Disposition : la part de la visio
+  const tailles={petit:["24%","26%"],moyen:["38%","36%"],grand:["58%","55%"]};
+  document.querySelector(".barre").addEventListener("click",e=>{
+    const b=e.target.closest("button[data-taille]");if(!b)return;
+    const [h,g]=tailles[b.dataset.taille];
+    duo.style.setProperty("--haut",h);duo.style.setProperty("--gauche",g);
+    document.querySelectorAll(".barre button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  });
+}
+
+function prof(){
+  document.getElementById("prof").classList.add("on");
+  const sel=document.getElementById("fServeur");
+  sel.innerHTML=SERVEURS.map(([d,n])=>`<option value="${d}">${n} · ${d}</option>`).join("");
+  const hasard=()=>{const a=new Uint8Array(6);crypto.getRandomValues(a);return [...a].map(x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("")};
+  const fJeu=document.getElementById("fJeu"),fSalle=document.getElementById("fSalle"),err=document.getElementById("fErr");
+  // Nom de salle : le groupe lu dans le lien du jeu (ex. 211G) + une suite au hasard
+  const suite=hasard();
+  const majSalle=()=>{if(fSalle.dataset.touche)return;const m=/[?&]t=([0-9]{3}G)/.exec(fJeu.value);fSalle.value="SNT-"+(m?m[1]:"classe")+"-"+suite};
+  majSalle();fJeu.addEventListener("input",majSalle);fSalle.addEventListener("input",()=>fSalle.dataset.touche=1);
+  document.getElementById("f").addEventListener("submit",e=>{
+    e.preventDefault();err.textContent="";
+    const lien=fJeu.value.trim();
+    if(!lien.startsWith(SITE)){err.textContent="Le lien du jeu doit commencer par "+SITE;return}
+    const rel=lien.slice(SITE.length);
+    if(!jeuOk(rel)){err.textContent="Ce lien de jeu n'est pas accepté.";return}
+    if(!salleOk(fSalle.value)){err.textContent="Nom de salle : 6 à 80 lettres, chiffres, - ou _.";return}
+    const q=new URLSearchParams({salle:fSalle.value,srv:sel.value,jeu:rel});
+    document.getElementById("oEleve").value=location.origin+location.pathname+"?"+q;
+    document.getElementById("oProf").value="https://"+sel.value+"/"+fSalle.value;
+    document.getElementById("sortie").hidden=false;
+  });
+  document.getElementById("sortie").addEventListener("click",async e=>{
+    const b=e.target.closest("button[data-copie]");if(!b)return;
+    const champ=document.getElementById(b.dataset.copie);
+    try{await navigator.clipboard.writeText(champ.value);b.textContent="Copié";b.classList.add("fait");setTimeout(()=>{b.textContent="Copier";b.classList.remove("fait")},1500)}
+    catch{champ.focus();champ.select()}
+  });
+}
+</script>
+</body>
+</html>
