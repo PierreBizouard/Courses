@@ -18,5 +18,11 @@
   "moteur": "moteur.ogg",
   "depart-course": "depart-course.ogg",
   "fantome": "fantome.ogg",
-  "sorciere": "sorciere.ogg"
+  "sorciere": "sorciere.ogg",
+  "boss-geant": "boss-geant.ogg",
+  "boss-momie": "boss-momie.ogg",
+  "boss-poulpe": "boss-poulpe.ogg",
+  "boss-pere-noel": "boss-pere-noel.ogg",
+  "boss-emetteur": "boss-emetteur.ogg",
+  "boss-golem": "boss-golem.ogg"
 }

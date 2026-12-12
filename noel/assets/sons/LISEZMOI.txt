@@ -36,6 +36,24 @@ Wikimedia Commons, licences qui demandent de citer l'auteur :
                       https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W196_(1954).ogg  (de 10 à 20 s, passé en mono ;
                       ce fichier reste sous CC BY-SA 3.0)
 
+Musiques des boss (ajoutées le 12 décembre 2026), des œuvres classiques dans le domaine public, dans des enregistrements
+libres de Wikimedia Commons ; extraits passés en mono, jouées en boucle pendant le combat :
+  boss-geant.ogg      Grieg, « Dans l'antre du roi de la montagne » (Peer Gynt), Musopen Symphony Orchestra, domaine public
+                      https://commons.wikimedia.org/wiki/File:Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg
+  boss-momie.ogg      Chopin, Sonate n° 2, « Marche funèbre » (les 100 premières secondes), Andreas Xenopoulos (piano), CC0
+                      https://commons.wikimedia.org/wiki/File:Frederic_Chopin_Piano_Sonata_No.2_in_B_flat_minor_Op35_-_III_Marche_Funebre.ogg
+  boss-poulpe.ogg     Saint-Saëns, « Aquarium » (Le Carnaval des animaux), Neal et Nancy O'Doan (pianos), Seattle Youth Symphony,
+                      dir. Vilem Sokol, CC BY-SA 2.0 (ce fichier reste sous CC BY-SA 2.0)
+                      https://commons.wikimedia.org/wiki/File:Saint-Saens_-_The_Carnival_of_the_Animals_-_07_Aquarium.ogg
+  boss-pere-noel.ogg  Tchaïkovski, « Danse de la fée Dragée » (Casse-Noisette), interprète non nommé (chaîne « Free Classical
+                      Music »), CC BY 3.0 ; jouée plus grave et plus lente (88 %), pour qu'elle grince
+                      https://commons.wikimedia.org/wiki/File:Tchaikovsky_-_Dance_of_the_Sugar_Plum_Fairy_-_The_Nutcracker.ogg
+  boss-emetteur.ogg   Saint-Saëns, « Danse macabre », Philadelphia Symphony Orchestra, dir. Leopold Stokowski, 1925, domaine public
+                      https://commons.wikimedia.org/wiki/File:PhiladelphiaSymphonyOrchestra-DanseMacabre.ogg
+  boss-golem.ogg      Moussorgski, « Une nuit sur le mont Chauve » (de 6 min 20 à 8 min 20), Musopen, domaine public
+                      https://commons.wikimedia.org/wiki/File:Modest_Mussorgsky_-_night_on_bald_mountain.ogg
+Sans ces fichiers, chaque boss garde une musique composée par synthèse (src/son.ts).
+
 La Toccata de l'église n'est pas un fichier : elle est jouée par synthèse (src/son.ts). L'œuvre de Bach est dans le domaine public.
 
 Pour changer un son : déposer le fichier ici (mp3, ogg ou wav) et le déclarer dans sons.json.
