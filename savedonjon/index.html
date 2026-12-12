@@ -959,8 +959,9 @@ function applySave(b) {
 
 /* ================= Entrées clavier ================= */
 const keys = {};
-// #dlm-pause : la pause du professeur (suivi) couvre l'écran ; le jeu gèle comme sous une fenêtre (fièvre, ennemis)
-const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden || !$("bilan").hidden || !$("cours").hidden || !$("corr").hidden || !!document.getElementById("dlm-pause");
+// #dlm-pause, #dlm-correction : la pause du professeur ou un QCM pour toute la classe (suivi) couvre l'écran ;
+// le jeu gèle comme sous une fenêtre (fièvre, ennemis)
+const isModal = () => !$("mSave").hidden || !$("mExp").hidden || !$("ctrl").hidden || !$("mFiche").hidden || !$("bilan").hidden || !$("cours").hidden || !$("corr").hidden || !!document.getElementById("dlm-pause") || !!document.getElementById("dlm-correction");
 const CODES = { left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"], jump: ["Space", "ArrowUp", "KeyW"], shoot: ["KeyX", "KeyJ"], rocket: ["KeyC", "KeyK"] };
 const act = (a) => CODES[a].some((c) => keys[c]);
 let pressed = {};
