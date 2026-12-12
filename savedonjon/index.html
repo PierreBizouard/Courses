@@ -3184,6 +3184,25 @@ applyMissionTx();
    et peut envoyer les indices des missions ou ouvrir une gardienne à distance. Jamais de visa qui bloque. */
 const SV_ZONES = ["prairie", "couloir", "antre", "ruines", "arene", "tresor"];
 const SV_MIS_ZONE = ["prairie", "couloir", "antre", "tresor", "ruines", "arene", "prairie", "tresor"];
+/* Le QCM des gardiennes, tel que la classe l'a eu (ordre fixe, mêmes nombres, rappels compris), pour que le prof
+   le refasse avec toute la classe depuis le tableau (règle « Le QCM du jeu passe aussi au suivi », PEDAGOGIE.md).
+   Les choix partent dans l'ordre du jeu : la librairie de suivi les mélange, le bon jamais à la même lettre. */
+function qcmClasse() {
+  const l = [];
+  for (let g = 1; g <= 4; g++) for (let i = 0; i < nq(g); i++) {
+    const f = fixedQ(g, i), id = "q." + f.id;
+    l.push({
+      id: "g" + g + "-" + (i + 1) + "-" + f.id, niveau: "g" + g,
+      enonce: tx(id + ".q", f.v).slice(0, 400),
+      choix: f.order.map((k) => tx(id + ".c" + k, f.v).slice(0, 300)),
+      pourquoi: f.order.map((k) => tx(id + ".w" + k, f.v).slice(0, 600)),
+      bonne: f.order.indexOf(1),
+      ...(f.rappel ? { notion: ("Rappel de la gardienne " + f.g0).slice(0, 80) } : {}),
+      ...(f.rows.length ? { vidage: f.rows.map((r) => ({ ...(r.label ? { etiquette: r.label } : {}), debut: r.off, octets: r.bytes.map(toHex).join(" ") })) } : {})
+    });
+  }
+  return l;
+}
 const SV = window.DlmSuivi ? DlmSuivi.suivi.connecter({
   jeu: "donjon-des-octets", version: "v11",
   // dans l'ordre du parcours : chaque gardienne entre deux zones (ouvrir un niveau ouvre aussi ceux d'avant)
@@ -3191,6 +3210,7 @@ const SV = window.DlmSuivi ? DlmSuivi.suivi.connecter({
     ["prairie", "g1", "couloir", "g2", "antre", "g3", "ruines", "g4", "arene", "tresor"].map((id) =>
       id[0] === "g" ? { id, titre: "Gardienne " + id[1] } : { id, titre: LEVELS[SV_ZONES.indexOf(id)].name })),
   aides: MISSIONS.flatMap((m, i) => m.h.map((h, j) => ({ id: "m" + (i + 1) + "-" + (j + 1), niveau: SV_MIS_ZONE[i], palier: j + 1, texte: (m.t + " : " + h).slice(0, 300) }))),
+  qcm: qcmClasse(),
   visa: false
 }) : null;
 if (SV && SV.actif) {
