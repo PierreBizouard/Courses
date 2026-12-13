@@ -1,5 +1,7 @@
 Sons de Contractuel Evil (la Nuit du clavier). Tous libres de droits, téléchargés les 8 et 9 décembre 2026.
 Les fichiers d'origine sont dans assets-src/sons/ ; ceux d'ici ont été raccourcis et passés en mono par ffmpeg.
+Les originaux des musiques des boss, trop lourds pour le dépôt, se téléchargent par
+node scripts/sons/telecharger-origines.mjs (liste et empreintes dans assets-src/sons/origines.json).
 
 BigSoundBank (Joseph Sardin), licence CC0, domaine public :
   tir-magnum.mp3      « Shot in .357 Magnum 9mm », n° 0438        https://bigsoundbank.com/sound-0438-shot-in-357-magnum-9-mm.html

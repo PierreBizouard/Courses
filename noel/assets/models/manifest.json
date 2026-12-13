@@ -1,6 +1,8 @@
 {
   "models": {
     "arme": { "file": "arme.glb" },
+    "arme-pistolet": { "file": "arme-pistolet.glb" },
+    "arme-mitrailleuse": { "file": "arme-mitrailleuse.glb" },
     "pave": { "file": "pave.glb" },
     "geant": { "file": "geant.glb" },
     "choix": { "file": "choix.glb" },
