@@ -8,6 +8,7 @@
     "choix": { "file": "choix.glb" },
     "potion-sang": { "file": "potion-sang.glb" },
     "potion-gel": { "file": "potion-gel.glb" },
+    "coeur": { "file": "coeur.glb" },
     "brume": { "file": "brume.glb" },
     "ours": { "file": "ours.glb" },
     "hyene": { "file": "hyene.glb" },

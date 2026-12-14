@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contractuel Evil</title>
-  <script type="module" crossorigin src="./assets/index-CIqit61k.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-mGPvwjcm.css">
+  <script type="module" crossorigin src="./assets/index-CKj3VNjG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-sIymQ9su.css">
 </head>
 <body>
 <div id="jeu">
@@ -16,15 +16,17 @@
   <header id="hud" hidden>
     <div class="bloc" id="hud-sang"><span class="lib" data-tx="hud.sang"></span><span id="gouttes"></span><span id="vies-texte"></span></div>
     <div class="bloc" id="hud-vague"></div>
-    <div class="bloc"><span class="lib" data-tx="hud.score"></span><b id="hud-score">0</b></div>
+    <div class="bloc"><span class="lib" data-tx="hud.score"></span><b id="hud-score">0</b><span class="lib" data-tx="hud.run"></span><b id="hud-run">0</b></div>
     <div class="bloc"><span class="lib" data-tx="hud.serie"></span><b id="hud-serie">0</b><span id="hud-multi"></span></div>
     <div class="bloc"><b id="hud-vitesse">0</b><span class="lib" data-tx="hud.vitesse"></span></div>
     <div class="bloc"><b id="hud-distance">0</b><span class="lib" data-tx="hud.distance"></span></div>
     <button id="bouton-son"></button>
     <button id="bouton-pause" data-tx="hud.pause"></button>
   </header>
+  <aside id="autres" hidden></aside>
   <div id="annonce"></div>
   <div id="recharge" hidden><div id="recharge-mot"></div><div id="recharge-consigne" data-tx="recharge.consigne"></div></div>
+  <div id="coeurs-bloc" hidden><span class="lib" data-tx="hud.coeurs.titre"></span><span id="coeurs"></span></div>
   <div id="chargeur" hidden><span class="lib" data-tx="hud.balles"></span><span id="cartouches"></span></div>
   <div id="definition"></div>
   <section id="accueil" class="panneau" hidden></section>

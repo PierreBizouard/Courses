@@ -60,6 +60,8 @@ La voix « Reload! » du chargeur vide :
   voix-recharge.ogg   fabriquée pour le jeu le 14 décembre 2026 : voix de synthèse de Windows (Microsoft David, vitesse 2),
                       puis ffmpeg (plus grave, plus rapide, modulation en anneau à 90 Hz, 8 bits, écho métallique court).
                       Aucun enregistrement d'une personne. Sans ce fichier, le jeu fait dire le mot par la voix du navigateur.
+                      « Trop rapide » pour l'enseignant (14 décembre 2026) : étirée par ffmpeg (atempo=0.55, même hauteur),
+                      de 0,28 s à 0,48 s.
 
 La Toccata de l'église n'est pas un fichier : elle est jouée par synthèse (src/son.ts). L'œuvre de Bach est dans le domaine public.
 
