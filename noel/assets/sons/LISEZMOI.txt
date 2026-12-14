@@ -56,6 +56,11 @@ libres de Wikimedia Commons ; extraits passés en mono, jouées en boucle pendan
                       https://commons.wikimedia.org/wiki/File:Modest_Mussorgsky_-_night_on_bald_mountain.ogg
 Sans ces fichiers, chaque boss garde une musique composée par synthèse (src/son.ts).
 
+La voix « Reload! » du chargeur vide :
+  voix-recharge.ogg   fabriquée pour le jeu le 14 décembre 2026 : voix de synthèse de Windows (Microsoft David, vitesse 2),
+                      puis ffmpeg (plus grave, plus rapide, modulation en anneau à 90 Hz, 8 bits, écho métallique court).
+                      Aucun enregistrement d'une personne. Sans ce fichier, le jeu fait dire le mot par la voix du navigateur.
+
 La Toccata de l'église n'est pas un fichier : elle est jouée par synthèse (src/son.ts). L'œuvre de Bach est dans le domaine public.
 
 Pour changer un son : déposer le fichier ici (mp3, ogg ou wav) et le déclarer dans sons.json.
