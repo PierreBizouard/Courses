@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Special+Elite&family=Old+Standard+TT:wght@400;700&family=UnifrakturMaguntia&display=swap">
-  <script type="module" crossorigin src="./assets/index-CyALCcJS.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C5MFWNgm.css">
+  <script type="module" crossorigin src="./assets/index-xO2Ac0w4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Zv6eKhXp.css">
 </head>
 <body>
 <div id="pub">
@@ -46,6 +46,7 @@
   <div class="card">
     <h2 data-tx="intro.titre" data-txou="Écran d'accueil FLASH SPÉCIAL, après la pub">FLASH SPÉCIAL</h2>
     <div id="introText"></div>
+    <div id="parcoursChoix"></div>
     <button class="primary" id="introGo" data-tx="intro.brancher" data-txou="Écran d'accueil FLASH SPÉCIAL, après la pub">Brancher le fil JTAG</button>
     <button id="introPub" data-tx="intro.pub" data-txou="Écran d'accueil FLASH SPÉCIAL, après la pub">Revoir la pub</button>
     <div class="fichesLiens"><b>Les fiches :</b>
@@ -60,8 +61,9 @@
 <header>
   <h1>PÂTÉMAKER 3000</h1>
   <div class="levels" id="levels"></div>
-  <div class="sound"><a class="enteteLien" id="ficheBtn" href="fiches/Fiche-eleve-sur-PC.docx" download title="Télécharger la fiche élève, à remplir pendant l'activité" data-tx="entete.fiche" data-txou="Liens en haut de l'écran, à côté de « À retenir »">📝 Fiche élève</a><a class="enteteLien" href="fiches/Fiche-eleve-sur-PC.pdf" target="_blank" title="La fiche élève en PDF" data-tx="entete.fichePdf" data-txou="Liens en haut de l'écran, à côté de « À retenir »">PDF</a><button id="retenirBtn" data-tx="retenir.bouton" data-txou="Page « À retenir » générale (bouton en haut de l'écran)">📖 À retenir</button><button id="soundBtn"></button><button id="musicBtn"></button></div>
+  <div class="sound"><a class="enteteLien" id="ficheBtn" href="fiches/Fiche-eleve-sur-PC.docx" download title="Télécharger la fiche élève, à remplir pendant l'activité" data-tx="entete.fiche" data-txou="Liens en haut de l'écran, à côté de « À retenir »">📝 Fiche élève</a><a class="enteteLien" href="fiches/Fiche-eleve-sur-PC.pdf" target="_blank" title="La fiche élève en PDF" data-tx="entete.fichePdf" data-txou="Liens en haut de l'écran, à côté de « À retenir »">PDF</a><button id="parcoursBtn"></button><button id="retenirBtn" data-tx="retenir.bouton" data-txou="Page « À retenir » générale (bouton en haut de l'écran)">📖 À retenir</button><button id="soundBtn"></button><button id="musicBtn"></button></div>
 </header>
+<div id="parcoursMenu" style="display:none"></div>
 
 <div class="wrap">
 
