@@ -64,6 +64,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .dump td{padding:3px 4px;text-align:center}
 .dump td.off{color:var(--muted);padding-right:10px}
 .dump td.hx{cursor:pointer;border-radius:3px}
+.dump.dec td.hx{min-width:2.6em}.dump.dec th{min-width:2.6em}
 .dump td.hx:hover{background:var(--panel2)}
 .dump td.hx.sel{background:var(--sel);color:#fff}
 .dump td.hx.dif{background:var(--diff-bg);color:var(--diff);font-weight:600}
@@ -107,6 +108,10 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:13px}
 .tuto-hi{outline:3px solid var(--accent)!important;outline-offset:3px;animation:tutoPulse 1s ease-in-out infinite alternate}
 @keyframes tutoPulse{from{outline-color:var(--accent)}to{outline-color:transparent}}
 @media (prefers-reduced-motion:reduce){.tuto-hi{animation:none}}
+/* cadre rouge qui clignote : là où aller (explorateur, Comparer, Missions), éteint dès que l'élève y va */
+.appel{outline:3px solid #ff3b3b!important;outline-offset:3px;box-shadow:0 0 12px rgba(255,59,59,.6);animation:appelClign .8s steps(2,start) infinite}
+@keyframes appelClign{to{outline-color:transparent;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.appel{animation:none}}
 label.chk input{width:auto}
 .cmpsel{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;max-width:520px}
 .tagA{color:#7fb4ff;font-weight:600}.tagB{color:#ffa86b;font-weight:600}
@@ -272,6 +277,12 @@ label.chk input{width:auto}
 #phone{background:#5a1f2b;border:1px solid #ff7a7a;border-radius:8px;padding:8px 12px;font-size:14px;max-width:52ch}
 .pname{display:flex;gap:8px;align-items:center;justify-content:center;font-size:15px;margin:4px 0}
 .pname input{width:14em;font-size:16px;padding:6px 8px}
+.diffs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:stretch;margin:0;border:0;padding:0}
+.diffs legend{font-size:15px;padding:0 0 4px;width:100%;text-align:center}
+.diffs label{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--muted);border-radius:8px;padding:6px 12px;cursor:pointer;min-width:9em}
+.diffs label:has(input:checked){border-color:var(--accent);background:rgba(255,191,71,.12)}
+.diffs input{position:absolute;opacity:0;pointer-events:none}
+.diffs b{font-size:15px}.diffs small{font-size:12px;color:var(--muted)}
 #winVisa{font-size:16px}#winVisa b{font-family:ui-monospace,Consolas,monospace;font-size:22px;color:var(--accent);letter-spacing:2px}
 #prof{position:fixed;inset:0;z-index:200;background:var(--bg,#14101f);color:var(--ink,#eee);overflow:auto;padding:24px 16px}
 #prof .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
@@ -334,6 +345,7 @@ body.touch{padding-block:8px}
       <p>Traverse la prairie, survis au Couloir Maudit, bats le dragon et le titan, puis trouve le trésor royal. Spoiler : sans éditer ta sauvegarde, c'est impossible.</p>
       <p id="phone" hidden>Sur téléphone : tourne-le en largeur. Les boutons du jeu apparaissent sur l'écran. Sauvegarder et l'explorateur sont en haut.</p>
       <label class="pname" for="pname">Ton prénom : <input id="pname" maxlength="24" autocomplete="off" placeholder="ex. Léa"></label>
+      <fieldset class="diffs" id="diffs"><legend id="diffLeg"></legend></fieldset>
       <div class="btns"><button class="primary" id="bTutoT">Tutoriel : sauvegarder et modifier</button><button id="bStart">Nouvelle partie <kbd>Entrée</kbd></button><button id="bLoadT">Charger une sauvegarde</button><label class="btn" for="fileGame">Charger un fichier…</label></div>
       <p class="fiches">Fiches : séance 1, prise en main (<a href="fiches/Donjon_des_Octets_seance1.pdf" target="_blank" rel="noopener">PDF</a> · <a href="fiches/Donjon_des_Octets_seance1_ecran.docx" download>Word</a>) · séance 2, l'hexa à l'épreuve (<a href="fiches/Donjon_des_Octets_seance2.pdf" target="_blank" rel="noopener">PDF</a> · <a href="fiches/Donjon_des_Octets_seance2_ecran.docx" download>Word</a>) · <a href="fiches/Donjon_des_Octets_sans_ordinateur.pdf" target="_blank" rel="noopener">sans ordinateur (PDF)</a></p>
     </div>
@@ -495,6 +507,10 @@ body.touch{padding-block:8px}
     <textarea id="profIn" spellcheck="false"></textarea>
     <div class="btns"><button class="primary" id="profGo">Vérifier</button><button id="profQuit">Retour au jeu</button></div>
     <div id="profOut"></div>
+    <h2>Cases d'un élève en Difficile</h2>
+    <p>En Difficile, chaque élève a ses propres cases, tirées de son prénom. Tape le prénom qu'il a écrit dans le jeu pour voir où sont rangées ses valeurs. À ne pas projeter.</p>
+    <div class="btns"><input id="dispoNom" placeholder="Prénom" spellcheck="false"><button id="dispoGo">Voir ses cases</button></div>
+    <div id="dispoOut"></div>
     </section>
   </div>
 </div>
@@ -518,7 +534,7 @@ body.touch{padding-block:8px}
       <div id="saveExisting" class="row"></div>
       <label class="chk"><input type="checkbox" id="classic"> Télécharger aussi le fichier sur l'ordinateur (<b>donjon_savegame.bin</b>)</label>
       <div class="status">Avec ce fichier, tu peux utiliser un vrai éditeur hexadécimal, par exemple <a href="https://hexed.it" target="_blank" rel="noopener" style="color:var(--accent)">hexed.it</a> (en ligne) ou HxD. Modifie-le, exporte-le, puis clique sur « Charger un fichier… ».</div>
-      <div class="row"><button class="primary" id="bDoSave">Enregistrer</button><span class="status">Le fichier fait 32 octets.</span></div>
+      <div class="row"><button class="primary" id="bDoSave">Enregistrer</button><span class="status" id="saveTaille">Le fichier fait 32 octets.</span></div>
     </div>
   </div>
 </div>
@@ -613,7 +629,9 @@ const T = 32, W = 340, H = 17, VW = 960, VH = 544, GROUND = 14;
 const G = 1800;
 const DRAGON_HP = 10000, ROCKET_DRAGON = 250;
 const LOVE_TIME = 7;
-const TITAN_HP = 400, ROCKET_TITAN = 20, TITAN_HIT = 10, TITAN_TOUCH = 20;
+const TITAN_HP = 400, TITAN_TOUCH = 20; // les roquettes ne lui font rien (v22)
+// rochers et ondes du titan : 5 vies en Facile et en Moyen, 10 en Difficile (décision de l'enseignant, 14 décembre)
+const titanHit = () => diff === "difficile" ? 10 : 5;
 const VAULT = { x0: 310, x1: 314, y0: 0, y1: 3, chestX: 313, chestY: 2 };
 const ARENA_D = { x0: 161, x1: 199 };
 const ARENA_T = { x0: 261, x1: 299 };
@@ -655,6 +673,14 @@ let journal = store.get("dko-journal", []);
 let expert = store.get("dko-expert", false);
 let soundOn = store.get("dko-sound", true);
 const saveFiles = () => store.set("dko-files", files);
+/* Difficulté, choisie par l'élève à l'écran titre (docs/donjon-des-octets/niveaux/difficultes.md).
+   Facile : numéros de case et octets en décimal. Moyen : le jeu en hexa. Difficile : grande sauvegarde rangée selon le prénom. */
+const DIFFS = ["facile", "moyen", "difficile"];
+let diff = store.get("dko-difficulte", "moyen");
+if (!DIFFS.includes(diff)) diff = "moyen";
+const FAC = () => diff === "facile", DIF = () => diff === "difficile";
+// Graine de la classe : les nombres des questions des gardiennes et les cases du Difficile en dépendent
+const CLASSE = "2026";
 
 /* ================= Catalogue de textes corrigeables par l'enseignant (comme le PâtéMaker) =================
    Chaque texte a un identifiant. Les corrections restent dans ce navigateur (dko-tx), puis s'exportent
@@ -662,8 +688,10 @@ const saveFiles = () => store.set("dko-files", files);
 let txFix = store.get("dko-tx", {});
 const TXD = {}, TXOU = {};
 function txDef(ou, obj) { for (const k in obj) { TXD[k] = obj[k]; TXOU[k] = ou; } }
+/* Un texte peut avoir une variante pour une difficulté : identifiant suivi de « @facile » ou « @difficile ». */
 function tx(id, v) {
-  const raw = (id in txFix ? txFix[id] : TXD[id]);
+  const vid = id + "@" + diff, k = (vid in txFix || vid in TXD) ? vid : id;
+  const raw = (k in txFix ? txFix[k] : TXD[k]);
   if (raw == null) return id;
   return raw.replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? String(v[k]) : m);
 }
@@ -672,7 +700,10 @@ txDef("Panneaux et messages du jeu", {
   "sign.bienvenue": "Bienvenue, {nom} ! Q et D (ou les flèches) pour marcher, Z ou Espace pour sauter.",
   "sign.bourse": "Ta bourse tient 120 pièces au plus. Au-delà, elle se déchire.",
   "sign.antre": "Antre du Dragon. Ses écailles arrêtent toutes les balles. Seules les roquettes le blessent. Ton sac tient 50 roquettes au plus.",
-  "sign.titan": "Le Titan. Chaque coup retire 10 vies, 20 s'il t'écrase. Il a 400 points de vie. Une balle : 1 dégât. Ta cartouchière tient 999 munitions au plus.",
+  "sign.titan": "Le Titan. Chaque coup retire 10 vies, 20 s'il t'écrase. Il a 400 points de vie. Une balle : 1 dégât. Les roquettes rebondissent sur sa peau. Ta cartouchière tient 999 munitions au plus.",
+  "titan.roquette": "TING ! Les roquettes rebondissent. 0",
+  "titan.moque": "HA HA HA ! {n} munitions ? Un octet tout seul en tient 255 au plus. Moi, j'ai 400 points de vie.",
+  "titan.regen": "Plus une balle ! Le titan reprend tous ses points de vie. Il en a 400 : avec un seul octet de munitions (255 au plus), tu n'y arriveras jamais.",
   "sign.epee": "Là-haut dort l'épée de légende. Aucun saut n'y arrive.",
   "sign.porte": "Porte royale. Elle s'ouvre pour qui possède l'écaille du dragon et le cœur du titan.",
   "lim.coins": "Ta bourse ne tient que 120 pièces. Avec {n}, elle se déchire : toutes tes pièces roulent dans le caniveau.",
@@ -687,7 +718,29 @@ txDef("Panneaux et messages du jeu", {
 });
 
 
+txDef("Difficulté (écran titre)", {
+  "diff.titre": "Difficulté :",
+  "diff.facile": "Facile", "diff.facile.aide": "les nombres en décimal",
+  "diff.moyen": "Moyen", "diff.moyen.aide": "le jeu en hexa",
+  "diff.difficile": "Difficile", "diff.difficile.aide": "une grande sauvegarde à décoder seul",
+  "diff.change": "Difficulté : {d}. Elle compte pour ta prochaine partie. Les gardiennes déjà passées restent passées.",
+  "diff.info": "Difficulté : {d}."
+});
+txDef("Facile : textes en décimal", {
+  "fac.trop": "{n} ne tient pas dans une case : une case tient un nombre de 0 à 255.",
+  "fac.ligne": "Chaque ligne commence à la case écrite à gauche (0, 16, 32...). Ajoute le numéro de la colonne : ligne 16, colonne 5, c'est la case 21.",
+  "tuto.f.regarder": "Dans la liste à gauche, clique sur {f}. Ses 32 octets sont rangés dans des cases numérotées de 0 à 31, par lignes de 16. Clique sur la case 7 de la première ligne : elle vaut {v}, c'est ton nombre de vies.",
+  "dump.f.cap": "Octets en décimal. En haut : le numéro de chaque case.",  "tuto.f.pas": "Une des cases rouges a changé parce que tu as avancé vers la droite. Quel est son numéro ?",
+  "tuto.f.pos": "Écris un numéro de case, par exemple 10.",
+  "tuto.f.combien": "La case 5 vaut {a} dans debut.sav et {b} dans {f}. De combien de cases as-tu avancé ?",
+  "tuto.f.soustraire": "Non. Fais la soustraction : la valeur dans ton fichier moins la valeur dans debut.sav.",
+  "tuto.f.modifier": "Reviens dans l'onglet Éditer, sur {f}. Dans la case 7, efface {a} et écris {b} (colonne Décimal). Tu vas passer à {b} vies."
+});
+const diffNom = () => tx("diff." + diff);
+
 const toHex = (n) => n.toString(16).toUpperCase().padStart(2, "0");
+// Affichage d'un octet ou d'un numéro de case pour l'élève : en décimal en Facile, en hexa sinon.
+const nb = (n) => FAC() ? String(n) : toHex(n);
 const bytesToHex = (b) => Array.from(b, toHex).join(" ");
 const hexToBytes = (s) => {
   const clean = s.replace(/0x/gi, "").replace(/[^0-9a-f]/gi, "");
@@ -718,7 +771,7 @@ const gt = (x, y) => (x < 0 || x >= W) ? 2 : (y < 0 || y >= H) ? 0 : tiles[y * W
 const st = (x, y, v) => { if (x >= 0 && x < W && y >= 0 && y < H) tiles[y * W + x] = v; };
 const SOLID = new Set([1, 2, 4, 5, 6]);
 
-let enemies, pickups, signs, ebul, pbul, parts, floats, dragon, titan, waves, cupid;
+let enemies, pickups, signs, ebul, pbul, parts, floats, dragon, titan, waves, cupid, moqueur = null;
 let flags = 0, costume = 0, size = 100, weapon = 0, perfume = 0, moon = 0, disco = 0, kitano = 0, owner = 0, heroName = "";
 // Le prénom est rangé en texte (codes ASCII) dans les cases 18 à 1E : 7 lettres au plus.
 const asciiName = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 -]/g, "").trim().slice(0, 7);
@@ -766,7 +819,9 @@ function visaFor(n, prog, borrowed) {
   return c.slice(0, 3) + "-" + c.slice(3);
 }
 const progByte = () => (flags & 15) | (costume ? 16 : 0) | (size !== 100 ? 32 : 0) | (moon ? 64 : 0) | (disco ? 128 : 0);
-function visaCode() { return normName(pname) ? visaFor(pname, progByte() | (store.get("dko-tuto", false) ? 256 : 0) | (skillCount() === 5 ? 512 : 0) | ctrlBits(), owner !== nameTag(pname)) : null; }
+// bits 16384 et 32768 : la difficulté (Facile, Difficile ; aucun des deux = Moyen)
+const diffBits = () => FAC() ? 16384 : DIF() ? 32768 : 0;
+function visaCode() { return normName(pname) ? visaFor(pname, progByte() | (store.get("dko-tuto", false) ? 256 : 0) | (skillCount() === 5 ? 512 : 0) | ctrlBits() | diffBits(), owner !== nameTag(pname)) : null; }
 function visaText() { const c = visaCode(); return c ? "Code visa de " + pname.trim() + " : " + c : "Code visa : écris ton prénom sur l'écran titre."; }
 
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
@@ -898,9 +953,132 @@ function encode() {
   b[13] = tm >> 8; b[14] = tm & 255; b[15] = costume & 255; b[16] = size & 255; b[17] = weapon & 255; b[18] = perfume & 255; b[19] = moon & 255; b[20] = disco & 255; b[21] = kitano & 255; b[22] = owner >> 8; b[23] = owner & 255;
   for (let i = 0; i < 7; i++) b[24 + i] = i < heroName.length ? heroName.charCodeAt(i) & 255 : 0;
   b[31] = b.slice(0, 31).reduce((a, v) => a + v, 0) & 255;
+  return DIF() ? encodeGrande(b) : b;
+}
+/* ================= Difficile : la grande sauvegarde (64 octets, version 3) =================
+   Les valeurs du Moyen, rangées dans d'autres cases : la disposition est tirée du prénom (normalisé) et de CLASSE,
+   toujours la même pour un élève, différente d'un élève à l'autre. Un nombre sur deux octets reste d'un seul tenant,
+   le prénom aussi. En plus : le paquet magique du dragon (6 × FF, puis la marque du propriétaire 4 fois ; il remplace
+   le bit du dragon) et 4 emplacements de 4 octets (type, X, Y, points de vie ou contenu) pour les monstres et objets
+   les plus proches du héros. Le dernier octet (3F) reste la somme de contrôle (mode expert). */
+const GRANDE = 64;
+const CHAMPS = [ // [nom, case en Moyen, nombre d'octets]
+  ["carteX", 3, 1], ["carteY", 4, 1], ["x", 5, 1], ["y", 6, 1], ["vies", 7, 1], ["munitions", 8, 2], ["roquettes", 10, 1], ["drapeaux", 11, 1],
+  ["pieces", 12, 1], ["temps", 13, 2], ["costume", 15, 1], ["taille", 16, 1], ["arme", 17, 1], ["parfum", 18, 1], ["lune", 19, 1], ["disco", 20, 1],
+  ["kitano", 21, 1], ["proprietaire", 22, 2], ["prenom", 24, 7]];
+const CASE_M = Object.fromEntries(CHAMPS.map((c) => [c[0], c[1]]));
+let dispCache = null;
+function disposition(nom) {
+  const key = normName(nom) + "|" + CLASSE;
+  if (dispCache && dispCache.key === key) return dispCache.d;
+  const r = rng(h32("disposition|" + key));
+  const blocs = CHAMPS.map((c) => ({ nom: c[0], n: c[2], m: c[1] })).concat([{ nom: "paquet", n: 14 }],
+    [0, 1, 2, 3].map((i) => ({ nom: "emplacement" + i, n: 4 })), [{ nom: "", n: 1 }, { nom: "", n: 1 }]);
+  let d;
+  // on retire tant qu'une valeur tombe dans sa case du Moyen : ce qu'on sait du Moyen ne sert pas ici
+  for (let essai = 0; essai < 200; essai++) {
+    const o = blocs.slice();
+    for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+    d = {}; let c = 3, deja = false;
+    for (const b of o) { if (b.nom) { d[b.nom] = c; if (b.m === c) deja = true; } c += b.n; }
+    if (!deja) break;
+  }
+  dispCache = { key, d }; return d;
+}
+// la case d'une valeur pour cet élève : celle du Moyen (et du Facile), ou celle de sa grande sauvegarde
+const CASE = (nom) => DIF() ? disposition(pname)[nom] : CASE_M[nom];
+const LONGUEUR = () => DIF() ? GRANDE : 32;
+const sommeCtl = (b, n) => b.slice(0, n).reduce((a, v) => a + v, 0) & 255;
+function versGrande(b32, nom) {
+  const d = disposition(nom), g = new Array(GRANDE).fill(0);
+  g[0] = 0x44; g[1] = 0x4F; g[2] = 3;
+  for (const [k, m, n] of CHAMPS) for (let i = 0; i < n; i++) g[d[k] + i] = b32[m + i] & 255;
+  g[d.drapeaux] &= ~2; // le dragon s'écrit par son paquet magique
+  return g;
+}
+function versPetite(g, nom) {
+  const d = disposition(nom), b = new Array(32).fill(0);
+  b[0] = 0x44; b[1] = 0x4F; b[2] = 2;
+  for (const [k, m, n] of CHAMPS) for (let i = 0; i < n; i++) b[m + i] = g[d[k] + i] | 0;
   return b;
 }
+const paquetDragon = (tag) => [255, 255, 255, 255, 255, 255].concat([0, 1, 2, 3].flatMap(() => [tag >> 8, tag & 255]));
+function lirePaquet(g, o) {
+  const p = g.slice(o, o + 14), bon = paquetDragon(nameTag(pname));
+  if (p.every((v) => !v)) return "rien";
+  if (p.every((v, i) => v === bon[i])) return "ok";
+  const forme = p.slice(0, 6).every((v) => v === 255) && [8, 10, 12].every((i) => p[i] === p[6] && p[i + 1] === p[7]);
+  return forme ? "autre" : "abime";
+}
+// types des emplacements : 00 vide, 01 à 04 monstres, 05 à 07 objets ; les autres : un objet inconnu
+const TYPES_EMPL = [null, "slime", "bat", "turret", "knight", "coin", "heart", "ammo"];
+function prochesDuHeros(lv, hx, hy) {
+  const l = [];
+  for (const e of enemies) { const t = TYPES_EMPL.indexOf(e.type); if (t > 0 && t <= 4 && e.hp > 0) l.push({ o: e, liste: enemies, t, tx: Math.floor((e.x + e.w / 2) / T), ty: Math.floor(((e.type === "bat" ? e.by : e.y) + e.h - 1) / T), v: e.hp }); }
+  for (const k of pickups) { const t = TYPES_EMPL.indexOf(k.kind); if (t >= 5 && !k.got) l.push({ o: k, liste: pickups, t, tx: Math.floor(k.x / T), ty: Math.floor(k.y / T), v: k.n }); }
+  const dist = (q) => Math.abs(q.tx - hx) + Math.abs(q.ty - hy) / 2;
+  return l.filter((q) => q.tx >= lv.x0 && q.tx < lv.x1 && Math.abs(q.tx - hx) <= 10).sort((a, b) => dist(a) - dist(b)).slice(0, 4);
+}
+function encodeGrande(b32) {
+  const pt = ptile(), lv = levelAt(pt.x), d = disposition(pname), g = versGrande(b32, pname);
+  if (flags & 2) paquetDragon(nameTag(pname)).forEach((v, i) => { g[d.paquet + i] = v; });
+  prochesDuHeros(lv, pt.x, pt.y).forEach((q, i) => {
+    const o = d["emplacement" + i];
+    g[o] = q.t; g[o + 1] = clamp(q.tx - lv.x0, 0, 255); g[o + 2] = clamp(q.ty, 0, 255); g[o + 3] = clamp(q.v, 0, 255);
+  });
+  g[GRANDE - 1] = sommeCtl(g, GRANDE - 1);
+  return g;
+}
+function decodeGrande(b) {
+  const sig = b.length >= 3 && b[0] === 0x44 && b[1] === 0x4F;
+  if (sig && b[2] === 2) return { err: tx("dif.v2") };
+  if (b.length < GRANDE) return { err: tx("dif.court", { n: b.length }) };
+  if (!sig) return { err: "Ce n'est pas une sauvegarde du Donjon : les deux premiers octets (la signature) ont été abîmés." };
+  if (b[2] !== 3) return { err: "Version de sauvegarde inconnue (octet 02)." };
+  if (expert && sommeCtl(b, GRANDE - 1) !== b[GRANDE - 1]) return { err: "Sauvegarde corrompue ! La somme de contrôle (dernier octet) ne correspond pas aux autres octets." };
+  const d = disposition(pname), s = lireChamps(versPetite(b, pname)), notes = [];
+  const pq = lirePaquet(b, d.paquet);
+  s.flags = (s.flags & ~2) | (pq === "ok" ? 2 : 0);
+  if (s.owner !== nameTag(pname)) notes.push(tx("dif.pasTienne"));
+  if (pq === "autre") notes.push(tx("dif.paquetAutre"));
+  if (pq === "abime") notes.push(tx("dif.paquetAbime"));
+  s.grande = b.slice(0, GRANDE); s.notes = notes;
+  return s;
+}
+// au chargement : les monstres et objets proches sont remplacés par ceux des emplacements
+function placerEmplacements(g, lv, hx, hy) {
+  const d = disposition(pname);
+  for (const q of prochesDuHeros(lv, hx, hy)) { const i = q.liste.indexOf(q.o); if (i >= 0) q.liste.splice(i, 1); }
+  for (let i = 0; i < 4; i++) {
+    const o = d["emplacement" + i], t = g[o], X = g[o + 1], v = g[o + 3];
+    if (!t || X >= lv.x1 - lv.x0) continue;
+    const tx0 = lv.x0 + X, ty = Math.min(g[o + 2], H - 2);
+    if (t <= 4) { const e = en(TYPES_EMPL[t], tx0, ty); e.hp = Math.max(1, v); enemies.push(e); }
+    else if (t <= 7) pickups.push(pk(TYPES_EMPL[t], tx0, ty, Math.max(1, v)));
+    else pickups.push(pk("inconnu", tx0, ty, t));
+  }
+}
+txDef("Difficile : la grande sauvegarde", {
+  "dif.v2": "Cette sauvegarde vient du Facile ou du Moyen (32 octets, version 02). En Difficile, le jeu ne lit que les grandes sauvegardes de 64 octets (version 03).",
+  "dif.v3": "Cette sauvegarde vient du Difficile (64 octets, version 03). En {d}, le jeu ne lit que les sauvegardes de 32 octets (version 02).",
+  "dif.court": "Fichier trop court : en Difficile, il faut 64 octets, il en a {n}.",
+  "dif.pasTienne": "Cette sauvegarde n'est pas rangée comme la tienne : ses valeurs tombent dans de drôles de cases.",
+  "dif.paquetAutre": "Le dragon se relève : cette écaille porte la marque de quelqu'un d'autre.",
+  "dif.paquetAbime": "Le dragon se relève : son paquet magique est abîmé.",
+  "dif.inconnu": "Pschitt ! Un objet inconnu (type {t}) part en fumée. Le jeu ne sait pas ce que c'est.",
+  "dif.costaud": "Même pas mal ! Encore {n} points de vie.",
+  "save.taille": "Le fichier fait {n} octets.",
+  "dump.d.cap": "Octets en hexa, rangés comme dans ta sauvegarde. À gauche : le début de la ligne ; en haut : la colonne.",
+  "dif.prenom": "Attention : en Difficile, tes cases dépendent de ton prénom. Avec un autre prénom, tes anciennes sauvegardes du Difficile ne se liront plus."
+});
+function lireChamps(b) {
+  return { mx: b[3], my: b[4], x: b[5], y: b[6], lives: b[7], ammo: (b[8] << 8) | b[9], rockets: b[10], flags: b[11], coins: b[12], time: (b[13] << 8) | b[14],
+    costume: b[15], size: b[16], weapon: b[17], perfume: b[18], moon: b[19], disco: b[20], kitano: b[21], owner: (b[22] << 8) | b[23],
+    name: (() => { let t = ""; for (let i = 24; i < 31; i++) { if (!b[i]) break; t += b[i] >= 32 && b[i] < 127 ? String.fromCharCode(b[i]) : "?"; } return t; })() };
+}
 function decode(b) {
+  if (DIF()) return decodeGrande(b);
+  if (b.length >= 3 && b[0] === 0x44 && b[1] === 0x4F && b[2] === 3) return { err: tx("dif.v3", { d: diffNom() }) };
   if (b.length === 16) return { err: "Ancienne sauvegarde de 16 octets : elle ne marche plus avec cette version du jeu. Refais une sauvegarde avec P." };
   if (b.length < 32) return { err: "Fichier trop court : il faut 32 octets, il en a " + b.length + "." };
   if (b[0] !== 0x44 || b[1] !== 0x4F) return { err: "Ce n'est pas une sauvegarde du Donjon : les deux premiers octets (la signature) ont été abîmés." };
@@ -909,9 +1087,7 @@ function decode(b) {
     const sum = b.slice(0, 31).reduce((a, v) => a + v, 0) & 255;
     if (sum !== b[31]) return { err: "Sauvegarde corrompue ! La somme de contrôle (dernier octet) ne correspond pas aux autres octets." };
   }
-  return { mx: b[3], my: b[4], x: b[5], y: b[6], lives: b[7], ammo: (b[8] << 8) | b[9], rockets: b[10], flags: b[11], coins: b[12], time: (b[13] << 8) | b[14],
-    costume: b[15], size: b[16], weapon: b[17], perfume: b[18], moon: b[19], disco: b[20], kitano: b[21], owner: (b[22] << 8) | b[23],
-    name: (() => { let t = ""; for (let i = 24; i < 31; i++) { if (!b[i]) break; t += b[i] >= 32 && b[i] < 127 ? String.fromCharCode(b[i]) : "?"; } return t; })() };
+  return lireChamps(b);
 }
 function applySave(b) {
   const s = decode(b);
@@ -936,12 +1112,12 @@ function applySave(b) {
       P: "un champ de pieux. Aïe. Beaucoup aïe.",
       V: "en dehors de la carte ! Tu tombes dans le vide pendant très longtemps... puis SPLAT."
     }[ter];
-    startScene(ter === "V" ? "R" : ter, where + txt);
+    startScene(ter === "V" ? "R" : ter, where + txt + (s.notes && s.notes.length ? " " + s.notes.join(" ") : ""));
     return true;
   }
   const wdt = lv.x1 - lv.x0;
   if (s.x >= wdt) {
-    startScene("R", "Niveau « " + lv.name + " » : il fait " + wdt + " cases de large (X de 0 à " + (wdt - 1) + "). Tu es apparu en X = " + s.x + ", hors du niveau. Au-delà du bord, il n'y a qu'un ravin. SPLAT.");
+    startScene("R", "Niveau « " + lv.name + " » : il fait " + wdt + " cases de large (X de 0 à " + (wdt - 1) + "). Tu es apparu en X = " + s.x + ", hors du niveau. Au-delà du bord, il n'y a qu'un ravin. SPLAT." + (s.notes && s.notes.length ? " " + s.notes.join(" ") : ""));
     return true;
   }
   let x = lv.x0 + s.x, y = s.y, note = "";
@@ -949,11 +1125,13 @@ function applySave(b) {
   let guard = 0;
   while (y > 0 && SOLID.has(gt(x, y)) && guard++ < 20) y--;
   newPlayer(x, y);
+  if (s.grande) placerEmplacements(s.grande, lv, x, y);
   camX = clamp(p.x - VW / 2, 0, W * T - VW);
   setState("play");
   if (lives <= 0) { gameOver("Tu as chargé une sauvegarde avec 0 vie. Pas très malin."); return true; }
   sickT = 0; sickHop = 0;
-  say("Sauvegarde chargée : niveau « " + lv.name + " », X = " + s.x + ", Y = " + s.y + note + (isSick() ? ". " + tx("malade.debut") : ""), isSick() ? 9 : 3.2);
+  const notes = (s.notes || []).join(" ");
+  say("Sauvegarde chargée : niveau « " + lv.name + " », X = " + s.x + ", Y = " + s.y + note + (isSick() ? ". " + tx("malade.debut") : "") + (notes ? ". " + notes : ""), isSick() || notes ? 9 : 3.2);
   return true;
 }
 
@@ -1086,6 +1264,7 @@ function hurt(n, force) {
 }
 function gameOver(text) {
   deaths = Math.min(255, deaths + 1);
+  appeler("mis", "mort1"); // première défaite : les missions donnent des pistes
   blood(p.x + p.w / 2, p.y + p.h / 2, 70, p.y + p.h);
   scene = { type: "dead", t: 0, dur: 1.6, text: text || "Plus aucune vie. Tu peux recharger une sauvegarde... ou en fabriquer une meilleure.", x: p.x + p.w / 2 - 10, y: p.y + p.h, fx: {} };
   setState("scene");
@@ -1093,6 +1272,7 @@ function gameOver(text) {
 }
 function setState(s) {
   state = s;
+  if (s !== "fin") moqueur = null; // le faux gardien de la fin ne survit pas à un chargement
   $("ovTitle").hidden = s !== "title"; $("ovOver").hidden = s !== "over"; $("ovWin").hidden = s !== "win";
   document.body.classList.toggle("playing", s === "play");
 }
@@ -1110,6 +1290,7 @@ function update(dt) {
     scene.t += dt; sceneTick(dt);
     if (scene.t >= scene.dur) { setState("over"); $("overTxt").textContent = scene.text; }
   }
+  if (state === "fin" && !isModal()) tickMoqueur(dt);
   if (state !== "play" || isModal()) { pressed = {}; return; }
   playTime += dt;
   if (isSick()) {
@@ -1184,7 +1365,12 @@ function update(dt) {
     if (b.kind === "r") {
       burstSmoke(b);
       const tg = dragon.alive && inArena(ARENA_D) ? dragon : titan.alive && inArena(ARENA_T) ? titan : null;
-      if (tg) { b.vy = clamp(b.vy + Math.sign(tg.y + tg.h / 2 - b.y) * 900 * dt, -340, 340); b.y += b.vy * dt; }
+      if (tg) {
+        b.vy = clamp(b.vy + Math.sign(tg.y + tg.h / 2 - b.y) * 900 * dt, -340, 340); b.y += b.vy * dt;
+        // guidée aussi en largeur (v22) : une roquette tirée du mauvais côté fait demi-tour, et elle vole jusqu'à 5 s
+        b.vx = clamp(b.vx + Math.sign(tg.x + tg.w / 2 - b.x) * 1400 * dt, -460, 460);
+        b.age = (b.age || 0) + dt; if (b.age < 5) b.life = Math.max(b.life, 0.2);
+      }
     }
     const homing = b.kind === "r" && ((dragon.alive && inArena(ARENA_D)) || (titan.alive && inArena(ARENA_T)));
     if (!homing && solidAt(Math.floor((b.x + b.w / 2) / T), Math.floor((b.y + b.h / 2) / T))) { b.life = 0; if (b.kind === "r") explode(b); else burst(b.x, b.y, "#ccc", 3, 80); continue; }
@@ -1272,11 +1458,13 @@ function update(dt) {
     if (k.kind === "coin") { coins = Math.min(COIN_MAX, coins + 1); sfx(1200, 0.07, "square", 600, 0.03); }
     if (k.kind === "ammo") { ammo = Math.min(AMMO_MAX, ammo + k.n); say("+" + k.n + " munitions"); sfx(600, 0.12, "triangle", 200, 0.06); }
     if (k.kind === "heart") { lives = Math.min(255, lives + 1); say("+1 vie"); sfx(700, 0.2, "sine", 400, 0.07); }
+    if (k.kind === "inconnu") { say(tx("dif.inconnu", { t: toHex(k.n) }), 5); floatTxt(k.x + 8, k.y - 6, "pschitt", "#b8c2d9"); burst(k.x + 8, k.y + 8, "#8a8f99", 30, 90); sfx(1800, 0.5, "sawtooth", -1700, 0.03); }
     if (k.kind === "rocket") { rockets = Math.min(ROCKET_MAX, rockets + 1); say("Une roquette ! Une seule. Garde-la bien."); sfx(300, 0.3, "sawtooth", 300, 0.06); }
     if (k.kind === "grow") { setSize(150); say("Potion de croissance ! Tu es énorme. Bon, tu fais aussi une cible énorme."); sfx(200, 0.5, "sine", 400, 0.08); }
     if (k.kind === "scroll") {
       const t = "Parchemin : « Le coffre royal est scellé dans la Salle du Trésor, en X = 12, Y = 2. Aucun chemin n'y mène. Mais où se trouve cette salle sur la carte du royaume ? Seul le dragon le sait. »";
       if (!journal.includes(t)) { journal.push(t); store.set("dko-journal", journal); }
+      appeler("mis", "parchemin"); // le parchemin est recopié dans le carnet, onglet Missions
       say(t, 9); sfx(500, 0.4, "sine", 300, 0.06);
     }
     burst(k.x + 8, k.y + 8, k.kind === "coin" ? "#ffd84a" : "#7fd1ff", 8, 120);
@@ -1312,7 +1500,7 @@ function update(dt) {
     const tx = Math.floor((w.x + w.w / 2) / T);
     if (tx <= ARENA_T.x0 || tx >= ARENA_T.x1) w.life = 0;
     if (Math.random() < 0.6) parts.push({ x: w.x + Math.random() * w.w, y: w.y + w.h, vx: 0, vy: -120, life: 0.3, col: "#c9b48a", s: 4 });
-    if (hit(p, w)) { hurt(TITAN_HIT); }
+    if (hit(p, w)) { hurt(titanHit()); }
   }
   waves = waves.filter((w) => w.life > 0);
 
@@ -1324,7 +1512,7 @@ function update(dt) {
     if (!(flags & 4)) miss.push("le cœur du titan");
     msg = { text: "La porte reste fermée. Il te manque : " + miss.join(", ") + ".", t: 3, door: 1 };
   }
-  if (pt.x >= END_X) win();
+  if (pt.x >= END_X) finDuJeu();
   for (const g of GUARDS) {
     if (ctrlDone[g.n - 1] || ctrl.open) continue;
     const near = p.x + p.w >= g.x * T - 6 && p.x < g.x * T && p.y + p.h > 10 * T;
@@ -1357,7 +1545,7 @@ function updateCupid(dt) {
   const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1;
   if (Math.abs(dx) < 12 * T) { c.x += dx / d * 240 * dt; c.y += dy / d * 240 * dt; }
   if (hit(p, c)) {
-    weapon = 1; perfume = 1; flags |= 8; cupid = null;
+    weapon = 1; perfume = 1; flags |= 8; cupid = null; appeler("mis", "cupidon");
     burst(p.x + p.w / 2, p.y, "#ff7ab8", 40, 300);
     say("Cupidon t'a ensorcelé ! Ton pistolet et ton bazooka tirent des cœurs : les monstres touchés deviennent arc-en-ciel et amoureux pendant quelques secondes, et tous les monstres sont attirés par toi. Aucun objet du jeu ne lève ce sort...", 8);
     sfx(1000, 0.5, "sine", -600, 0.08);
@@ -1396,7 +1584,8 @@ function damageEnemy(e, n) {
     burst(e.x + e.w / 2, e.y + e.h / 2, e.type === "slime" ? "#7be36b" : e.type === "bat" ? "#b18cff" : "#c0c7d6", 14);
     sfx(200, 0.15, "square", -150, 0.05);
     if (e.type === "knight" && Math.random() < 0.35) pickups.push({ kind: "ammo", x: e.x + 4, y: e.y + 10, w: 16, h: 16, n: 3, t: 0 });
-  } else floatTxt(e.x + e.w / 2, e.y - 4, "-" + n, "#ffbf47");
+  } else if (e.hp > 20 && Math.random() < 0.25) floatTxt(e.x + e.w / 2, e.y - 4, tx("dif.costaud", { n: e.hp }), "#ffbf47"); // un monstre gonflé à 255 le fait savoir
+  else floatTxt(e.x + e.w / 2, e.y - 4, "-" + n, "#ffbf47");
 }
 function explode(b) {
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, R = 64;
@@ -1419,17 +1608,15 @@ function explode(b) {
     floatTxt(cx, cy - 20, "-" + ROCKET_DRAGON, "#ffbf47");
     if (dragon.hp <= 0) killDragon();
   }
-  if (titan.alive && hit(zone, titan)) {
-    titan.hp -= ROCKET_TITAN; titan.hurt = 0.2;
-    floatTxt(cx, cy - 20, "-" + ROCKET_TITAN, "#ffbf47");
-    if (titan.hp <= 0) killTitan();
-  }
+  // les roquettes rebondissent sur le titan : il faut des munitions, plus que 255, donc deux octets
+  if (titan.alive && hit(zone, titan)) floatTxt(cx, cy - 20, tx("titan.roquette"), "#b8c2d9");
 }
 function killDragon() {
   dragon.alive = false; ARENA_D.lock = false; flags |= 2; ebul = [];
   burst(dragon.x + 64, dragon.y + 48, "#ff5d3d", 80, 420); shake = 18;
   const frag = "Fragment de carte (gardé par le dragon) : « La Salle du Trésor se trouve en case (6, 0) de la carte du royaume. »";
   if (!journal.includes(frag)) { journal.push(frag); store.set("dko-journal", journal); }
+  appeler("mis", "dragon-vaincu");
   say("LE DRAGON EST VAINCU ! Tu obtiens l'écaille du dragon... et un fragment de carte, recopié dans ton carnet (explorateur, onglet Missions).", 7); sfx(150, 1, "sawtooth", 600, 0.1);
 }
 function killTitan() {
@@ -1447,6 +1634,40 @@ function achievements() {
 }
 let lastAch = null;
 function achText() { const a = achievements(); return "Drapeaux " + a.drapeaux + "/4 · Secrets " + a.secrets + "/4"; }
+/* Fin du jeu sans les 8 secrets : un faux gardien à tête de Kitano arrive, se moque, et repart. Puis l'écran de victoire. */
+txDef("Fin du jeu", { "fin.moqueur": "Tu n'as pas tous les secrets ! Hahahaha !" });
+const MOQ_ARRIVE = 1.8, MOQ_RIRE = 4.6, MOQ_FIN = 6.4;
+function finDuJeu() {
+  if (secretsFound() === 8) { win(); return; }
+  p.vx = 0; for (const k in keys) keys[k] = false;
+  // le héros est au bout du monde, contre le bord droit : le faux gardien arrive par la gauche
+  moqueur = { t: 0, x: camX - 60, rire: 0 };
+  p.face = -1;
+  setState("fin");
+}
+function tickMoqueur(dt) {
+  const m = moqueur, stop = p.x - 90;
+  m.t += dt; p.vx = 0;
+  if (m.t < MOQ_ARRIVE) m.x = Math.min(stop, m.x + 420 * dt);
+  else if (m.t < MOQ_RIRE) {
+    m.x = stop;
+    if ((m.rire -= dt) <= 0) { m.rire = 0.7; floatTxt(m.x + 70 + Math.random() * 20, p.y - 10, "HA HA HA !", "#ffbf47"); sfx(150 + Math.random() * 60, 0.25, "square", 80, 0.05); }
+  } else m.x -= 420 * dt;
+  if (m.t >= MOQ_FIN) { moqueur = null; win(); }
+}
+function drawMoqueur() {
+  const m = moqueur, y = p.y + p.h, gx = m.x, bob = Math.sin(gtime * 8) * 2, part = m.t >= MOQ_RIRE;
+  // la robe et le bâton du gardien
+  ctx.fillStyle = "#5b3f8c"; ctx.beginPath(); ctx.moveTo(gx - 4, y); ctx.lineTo(gx + 26, y); ctx.lineTo(gx + 19, y - 40 + bob); ctx.lineTo(gx + 3, y - 40 + bob); ctx.fill();
+  const sx = part ? gx - 6 : gx + 28; // le bâton devant lui, du côté où il marche
+  ctx.strokeStyle = "#8a6a3a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx, y - 60); ctx.stroke();
+  ctx.fillStyle = "#ffd84a"; ctx.beginPath(); ctx.arc(sx, y - 62, 5, 0, 6.28); ctx.fill();
+  // la tête de Kitano à la place de celle du gardien
+  const s = 64, hx = gx + 11 - s / 2, hy = y - 40 - s + 10 + bob; // grosse tête, bien reconnaissable
+  if (kitanoHead.complete) { ctx.save(); ctx.beginPath(); ctx.arc(hx + s / 2, hy + s / 2, s / 2, 0, 6.29); ctx.clip(); ctx.drawImage(kitanoHead, hx, hy, s, s); ctx.restore(); }
+  else { ctx.fillStyle = "#c98a4a"; ctx.beginPath(); ctx.arc(hx + s / 2, hy + s / 2, s / 2, 0, 6.28); ctx.fill(); }
+  if (m.t >= MOQ_ARRIVE - 0.2 && !part) bubble(tx("fin.moqueur"), gx + 11, hy - 8);
+}
 function win() {
   setState("win");
   const n = secretsFound(), egg = n === 8;
@@ -1457,7 +1678,7 @@ function win() {
   if (vc) { const bb = document.createElement("b"); bb.textContent = vc; $("winVisa").append(bb); }
   if (egg) { $("eggImg").src = KITANO; burst(p.x + p.w / 2, p.y, "#ffed00", 60, 400); }
   const tm = Math.floor(playTime);
-  $("winTxt").textContent = "Le Donjon des Octets est terminé en " + Math.floor(tm / 60) + " min " + (tm % 60) + " s, avec " + coins + " pièces et " + deaths + " défaite(s). Tu as modifié un fichier binaire pour y arriver : bienvenue chez les hackers (gentils).";
+  $("winTxt").textContent = tx("diff.info", { d: diffNom() }) + " Le Donjon des Octets est terminé en " + Math.floor(tm / 60) + " min " + (tm % 60) + " s, avec " + coins + " pièces et " + deaths + " défaite(s). Tu as modifié un fichier binaire pour y arriver : bienvenue chez les hackers (gentils).";
   sfx(660, 0.8, "square", 660, 0.07);
 }
 
@@ -1468,6 +1689,12 @@ function updateBosses(dt) {
     d.y = 4.5 * T + Math.sin(d.t * 0.9) * 2.6 * T;
     d.x = 186 * T + Math.sin(d.t * 0.37) * 4 * T;
     if (inArena(ARENA_D)) {
+      // aide sur les roquettes : à l'entrée (Facile), et quand le sac est vide sans roquette en vol (Facile, Moyen)
+      if (!d.entree) { d.entree = true; appeler("mis", "antre"); if (FAC() && rockets < Math.ceil(d.hp / ROCKET_DRAGON)) say(tx("dragon.entree", { n: rockets }), 8); }
+      if (!DIF() && !d.vide && rockets === 0 && !pbul.some((b) => b.kind === "r")) {
+        d.vide = true; say(tx("dragon.vide", { hp: d.hp, n: Math.ceil(d.hp / ROCKET_DRAGON) }), 9);
+      }
+      if (rockets > 0) d.vide = false;
       d.cd -= dt;
       if (d.cd <= 0) {
         d.cd = 1.35;
@@ -1481,6 +1708,12 @@ function updateBosses(dt) {
   if (titan.alive) {
     const t = titan; t.t += dt; t.hurt = Math.max(0, t.hurt - dt);
     if (inArena(ARENA_T)) {
+      // un seul octet de munitions (255 au plus) ne viendra jamais à bout de ses 400 points de vie : il le dit
+      if (!t.moque) { t.moque = true; appeler("mis", "arene"); if (ammo <= 255) { say(tx("titan.moque", { n: ammo }), 7); floatTxt(t.x + t.w / 2 - 40, t.y - 10, "HA HA HA !", "#ffbf47"); sfx(140, 0.5, "square", 60, 0.06); } }
+      if (ammo === 0 && t.hp < TITAN_HP) {
+        t.hp = TITAN_HP; say(tx("titan.regen"), 7); floatTxt(t.x + t.w / 2 - 40, t.y - 10, "HA HA HA !", "#ffbf47");
+        burst(t.x + t.w / 2, t.y + t.h / 2, "#5ce3a4", 40, 260); sfx(200, 0.6, "sine", 400, 0.07);
+      }
       if (t.tele <= 0) {
         const want = Math.sign(pcx - (t.x + t.w / 2));
         t.x = clamp(t.x + want * 45 * dt, (ARENA_T.x0 + 2) * T, ARENA_T.x1 * T - t.w - T);
@@ -1499,7 +1732,7 @@ function updateBosses(dt) {
         else {
           t.cd = 1.1;
           const sx = t.x + t.w / 2, sy = t.y + 10, tt = 1.0, gg = 900;
-          ebul.push({ x: sx, y: sy, w: 22, h: 22, vx: (pcx - sx) / tt, vy: (pcy - sy - 0.5 * gg * tt * tt) / tt, grav: gg, life: 3, dmg: TITAN_HIT, kind: "rock" });
+          ebul.push({ x: sx, y: sy, w: 22, h: 22, vx: (pcx - sx) / tt, vy: (pcy - sy - 0.5 * gg * tt * tt) / tt, grav: gg, life: 3, dmg: titanHit(), kind: "rock" });
           sfx(160, 0.2, "triangle", -80, 0.06);
         }
       }
@@ -1565,7 +1798,8 @@ function draw() {
   if (dragon.alive) rainbowDraw(dragon.rainbow, dragon, () => drawDragon(dragon));
   if (titan.alive) rainbowDraw(titan.rainbow, titan, () => drawTitan(titan));
   if (cupid) drawCupid(cupid);
-  if (state === "play" || state === "win") drawPlayer();
+  if (state === "play" || state === "win" || state === "fin") drawPlayer();
+  if (moqueur) drawMoqueur();
   for (const b of pbul) {
     if (b.kind === "r") { ctx.fillStyle = b.love ? "#ff7ab8" : "#c0392b"; ctx.fillRect(b.x, b.y, b.w, b.h); if (b.love) heartAt(b.x + 2, b.y - 8, 10); ctx.fillStyle = "#eee"; ctx.fillRect(b.vx > 0 ? b.x + 12 : b.x, b.y + 1, 4, 6); }
     else if (b.kind === "h") heartAt(b.x, b.y, 12);
@@ -1613,6 +1847,7 @@ function drawPickup(k) {
   const y = k.y + Math.sin(k.t * 3) * 3;
   if (k.kind === "coin") { const w = Math.abs(Math.cos(k.t * 3)) * 12 + 2; ctx.fillStyle = "#ffd84a"; ctx.fillRect(k.x + 8 - w / 2, y, w, 16); ctx.fillStyle = "#fff3a8"; ctx.fillRect(k.x + 8 - w / 4, y + 3, Math.max(1, w / 4), 8); }
   else if (k.kind === "ammo") { ctx.fillStyle = "#5c7a3a"; ctx.fillRect(k.x - 2, y, 20, 16); ctx.fillStyle = "#ffd84a"; ctx.fillRect(k.x + 2, y + 4, 3, 8); ctx.fillRect(k.x + 7, y + 4, 3, 8); ctx.fillRect(k.x + 12, y + 4, 3, 8); }
+  else if (k.kind === "inconnu") { ctx.fillStyle = "#5a5f70"; ctx.fillRect(k.x - 2, y - 2, 20, 20); ctx.fillStyle = "#dfe8f5"; ctx.font = "bold 16px monospace"; ctx.textAlign = "center"; ctx.fillText("?", k.x + 8, y + 14); ctx.textAlign = "left"; }
   else if (k.kind === "heart") { ctx.fillStyle = "#ff4f6d"; ctx.beginPath(); ctx.arc(k.x + 4, y + 5, 5, 0, 6.28); ctx.arc(k.x + 12, y + 5, 5, 0, 6.28); ctx.fill(); ctx.beginPath(); ctx.moveTo(k.x - 1, y + 7); ctx.lineTo(k.x + 8, y + 16); ctx.lineTo(k.x + 17, y + 7); ctx.fill(); }
   else if (k.kind === "rocket") { ctx.fillStyle = "#c0392b"; ctx.fillRect(k.x - 4, y + 4, 22, 8); ctx.fillStyle = "#eee"; ctx.fillRect(k.x + 14, y + 4, 6, 8); ctx.fillStyle = "#555"; ctx.fillRect(k.x - 6, y + 2, 4, 12); }
   else if (k.kind === "sword") { const yy = k.y + Math.sin(gtime * 2) * 3; ctx.fillStyle = "#8a8f99"; ctx.fillRect(k.x - 2, k.y + 22, 24, 8); ctx.fillStyle = "#dfe8f5"; ctx.fillRect(k.x + 8, yy - 6, 4, 26); ctx.fillStyle = "#ffd84a"; ctx.fillRect(k.x + 3, yy + 2, 14, 3); ctx.fillRect(k.x + 8, yy - 10, 4, 5); ctx.fillStyle = "rgba(255,240,160," + (0.25 + 0.2 * Math.sin(gtime * 4)) + ")"; ctx.beginPath(); ctx.arc(k.x + 10, yy + 4, 18, 0, 6.28); ctx.fill(); }
@@ -1890,12 +2125,13 @@ function toast(t) {
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 3800);
 }
-function closeModals() { $("mSave").hidden = true; $("mExp").hidden = true; if (!$("ctrl").hidden) closeCtrl(); cv.focus(); }
+function closeModals() { $("mSave").hidden = true; $("mExp").hidden = true; if (!$("ctrl").hidden) closeCtrl(); majAppels(); cv.focus(); }
 let pending = null;
 function nextName(pre) { pre = pre || "sauvegarde"; let i = 1; const nm = () => pre + "_" + String(i).padStart(2, "0") + ".sav"; while (files.some((f) => f.name === nm())) i++; return nm(); }
 function openSave() {
   if (state !== "play") { toast(state === "over" ? "Impossible de sauvegarder : tu n'as plus de vies." : "Lance d'abord une partie."); return; }
   pending = encode();
+  $("saveTaille").textContent = tx("save.taille", { n: pending.length });
   $("saveName").value = nextName();
   const ex = $("saveExisting"); ex.innerHTML = "";
   if (files.length) {
@@ -1911,7 +2147,11 @@ function doSave() {
   if (AUTO.includes(n.toLowerCase())) { toast("Le nom " + n + " est réservé aux sauvegardes automatiques. Choisis un autre nom."); $("saveName").focus(); return; }
   const f = files.find((q) => q.name === n);
   if (f) { f.hex = bytesToHex(pending); f.t = Date.now(); } else files.push({ name: n, hex: bytesToHex(pending), t: Date.now() });
-  saveFiles(); closeModals(); toast("Partie enregistrée dans " + n); sfx(880, 0.15, "triangle", 200, 0.05);
+  saveFiles();
+  // première sauvegarde : aller voir le fichier ; deux fichiers et jamais comparé : aller comparer
+  appeler("exp", "sauvegarde1");
+  if (!skills.cmp && files.length >= 2) appeler("cmp");
+  closeModals(); toast("Partie enregistrée dans " + n); sfx(880, 0.15, "triangle", 200, 0.05);
   classic = $("classic").checked; store.set("dko-classic", classic);
   if (classic) downloadBytes("donjon_savegame.bin", pending);
   if (cur === n) openFile(n);
@@ -1922,7 +2162,7 @@ $("saveName").addEventListener("keydown", (e) => { if (e.key === "Enter") doSave
 /* ================= Interface : explorateur ================= */
 let cur = null, buf = null, dirty = false, selOff = 0;
 function openExp(tab) {
-  $("mExp").hidden = false; skill("exp"); renderFiles(); renderJournal(); renderMissions(); fillSelects();
+  $("mExp").hidden = false; skill("exp"); vu("exp"); majAppels(); renderFiles(); renderJournal(); renderMissions(); fillSelects();
   if (tab) showTab(tab);
   if (!cur && files.length) openFile(files[files.length - 1].name); else renderEditor();
 }
@@ -1932,6 +2172,7 @@ function showTab(t) {
   if (t === "ret") renderRetenir();
   if (t === "cmp") { fillSelects(); renderCompare(); }
   if (t === "mis") renderMissions();
+  if (t === "cmp" || t === "mis") vu(t);
 }
 document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 document.querySelectorAll("[data-close]").forEach((b) => b.onclick = closeModals);
@@ -1957,15 +2198,16 @@ function openFile(n) {
 function ascii(v) { return v >= 32 && v < 127 ? String.fromCharCode(v) : "."; }
 function dumpHTML(bytes, opts) {
   const o = opts || {};
-  let h = "<tr><th></th>"; for (let i = 0; i < 16; i++) h += "<th>" + toHex(i) + "</th>" + (i === 7 ? '<th class="gap"></th>' : ""); h += "<th></th></tr>";
+  // en Facile, les numéros de case comptent en décimal : la ligne commence à 0, 16, 32..., la colonne ajoute 0 à 15
+  let h = "<tr><th></th>"; for (let i = 0; i < 16; i++) h += "<th>" + (FAC() ? String(i) : toHex(i)) + "</th>" + (i === 7 ? '<th class="gap"></th>' : ""); h += "<th></th></tr>";
   for (let r = 0; r < Math.ceil(bytes.length / 16); r++) {
-    h += '<tr><td class="off">' + (r * 16).toString(16).toUpperCase().padStart(8, "0") + "</td>";
+    h += '<tr><td class="off">' + (FAC() ? String(r * 16) : (r * 16).toString(16).toUpperCase().padStart(8, "0")) + "</td>";
     let as = "";
     for (let i = 0; i < 16; i++) {
       const k = r * 16 + i;
       if (k < bytes.length) {
         const c = ["hx"]; if (o.sel === k) c.push("sel"); if (o.diff && o.diff.has(k)) c.push("dif");
-        h += '<td class="' + c.join(" ") + '" data-off="' + k + '">' + toHex(bytes[k]) + "</td>"; as += ascii(bytes[k]);
+        h += '<td class="' + c.join(" ") + '" data-off="' + k + '">' + nb(bytes[k]) + "</td>"; as += ascii(bytes[k]);
       } else h += "<td></td>";
       if (i === 7) h += '<td class="gap"></td>';
     }
@@ -1974,7 +2216,7 @@ function dumpHTML(bytes, opts) {
   return h;
 }
 function bitsHTML(v, k) {
-  let h = '<span class="bits" role="group" aria-label="bits de l\'octet ' + toHex(k) + '">';
+  let h = '<span class="bits" role="group" aria-label="bits de l\'octet ' + nb(k) + '">';
   for (let b = 7; b >= 0; b--) { const on = (v >> b) & 1; h += '<button data-bit="' + b + '" data-off="' + k + '" class="' + (on ? "one" : "") + '" title="bit ' + b + ' (vaut ' + (1 << b) + ')">' + on + "</button>"; }
   return h + "</span>";
 }
@@ -1990,13 +2232,15 @@ function renderEditor() {
   document.querySelectorAll("#edTools button").forEach((b) => b.disabled = !has);
   if (!has) { $("edStatus").textContent = files.length ? "Choisis un fichier à gauche." : "Aucun fichier. Joue, appuie sur P pour sauvegarder, puis reviens ici."; $("edDump").innerHTML = ""; $("edTable").innerHTML = ""; return; }
   updStatus();
+  $("edDump").classList.toggle("dec", FAC()); $("cmpDump").classList.toggle("dec", FAC());
   $("edDump").innerHTML = dumpHTML(buf, { sel: selOff });
-  let h = '<tr><th>Position</th><th>Hexa</th><th>Décimal</th><th>Binaire<div class="weights">128 64 32 16 · 8 4 2 1</div></th><th>Car.</th><th>Mes notes : à quoi sert cet octet ?</th></tr>';
+  // en Facile : pas de colonne hexa, la position en décimal seulement
+  let h = '<tr><th>Position</th>' + (FAC() ? "" : "<th>Hexa</th>") + '<th>Décimal</th><th>Binaire<div class="weights">128 64 32 16 · 8 4 2 1</div></th><th>Car.</th><th>Mes notes : à quoi sert cet octet ?</th></tr>';
   const n = Math.min(buf.length, 256);
   for (let k = 0; k < n; k++) {
-    h += '<tr data-row="' + k + '"' + (k === selOff ? ' class="sel"' : "") + "><td>" + toHex(k) + " <span style='color:var(--muted)'>(" + k + ")</span></td>" +
-      '<td><input class="hx" data-off="' + k + '" maxlength="2" value="' + toHex(buf[k]) + '" aria-label="octet ' + toHex(k) + ' en hexa" spellcheck="false"></td>' +
-      '<td><input class="dec" type="number" min="0" max="255" data-off="' + k + '" value="' + buf[k] + '" aria-label="octet ' + toHex(k) + ' en décimal"></td>' +
+    h += '<tr data-row="' + k + '"' + (k === selOff ? ' class="sel"' : "") + "><td>" + (FAC() ? k : toHex(k) + " <span style='color:var(--muted)'>(" + k + ")</span>") + "</td>" +
+      (FAC() ? "" : '<td><input class="hx" data-off="' + k + '" maxlength="2" value="' + toHex(buf[k]) + '" aria-label="octet ' + toHex(k) + ' en hexa" spellcheck="false"></td>') +
+      '<td><input class="dec" type="number" min="0" max="255" data-off="' + k + '" value="' + buf[k] + '" aria-label="octet ' + nb(k) + ' en décimal"></td>' +
       "<td>" + bitsHTML(buf[k], k) + "</td><td class='c'>" + esc(ascii(buf[k])) + "</td>" +
       '<td><input class="note" data-note="' + k + '" value="' + esc(notes[k] || "") + '" placeholder="?"></td></tr>';
   }
@@ -2010,9 +2254,10 @@ function setByte(k, v, from) {
   v = clamp(v | 0, 0, 255); buf[k] = v; dirty = true; setTimeout(renderAsText, 0);
   const row = $("edTable").querySelector('tr[data-row="' + k + '"]');
   if (row) {
-    if (from !== "hx") row.querySelector("input.hx").value = toHex(v);
+    const hx = row.querySelector("input.hx");
+    if (hx && from !== "hx") hx.value = toHex(v);
     if (from !== "dec") row.querySelector("input.dec").value = v;
-    row.children[3].innerHTML = bitsHTML(v, k);
+    row.querySelector(".bits").outerHTML = bitsHTML(v, k);
     row.querySelector(".c").textContent = ascii(v);
   }
   $("edDump").innerHTML = dumpHTML(buf, { sel: selOff });
@@ -2026,12 +2271,16 @@ function selectOff(k) {
 $("edDump").addEventListener("click", (e) => {
   const td = e.target.closest("td[data-off]"); if (!td) return;
   const k = +td.dataset.off; selectOff(k);
-  const inp = $("edTable").querySelector('input.hx[data-off="' + k + '"]'); if (inp) { inp.focus(); inp.select(); }
+  const inp = $("edTable").querySelector('input.' + (FAC() ? "dec" : "hx") + '[data-off="' + k + '"]'); if (inp) { inp.focus(); inp.select(); }
 });
 $("edTable").addEventListener("input", (e) => {
   const t = e.target, k = +t.dataset.off;
   if (t.classList.contains("hx")) { const v = t.value.replace(/[^0-9a-f]/gi, ""); if (v !== t.value) t.value = v; if (v.length >= 1) setByte(k, parseInt(v, 16), "hx"); }
-  else if (t.classList.contains("dec")) { if (t.value !== "") setByte(k, +t.value, "dec"); }
+  else if (t.classList.contains("dec")) {
+    // en Facile, une valeur trop grande est refusée en le disant (une case tient de 0 à 255)
+    if (FAC() && +t.value > 255) { toast(tx("fac.trop", { n: t.value })); t.value = buf[k]; return; }
+    if (t.value !== "") setByte(k, +t.value, "dec");
+  }
   else if (t.dataset.note != null) { notes[t.dataset.note] = t.value; store.set("dko-notes", notes); }
 });
 $("edTable").addEventListener("focusin", (e) => { const k = e.target.dataset.off ?? e.target.dataset.note; if (k != null && +k !== selOff) selectOff(+k); });
@@ -2093,15 +2342,17 @@ function renderCompare() {
   const a = hexToBytes(fa.hex), b = hexToBytes(fb.hex), n = Math.max(a.length, b.length), diff = new Set();
   for (let i = 0; i < n; i++) if (a[i] !== b[i]) diff.add(i);
   if (fa !== fb && diff.size && !$("mExp").hidden && !$("tab-cmp").hidden) skill("cmp");
+  $("cmpDump").classList.toggle("dec", FAC());
   $("cmpStatus").textContent = diff.size ? diff.size + " octet(s) différent(s)" : "Les deux fichiers sont identiques.";
   $("cmpDump").innerHTML = '<tr><td colspan="19" class="tagA" style="text-align:left">A</td></tr>' + dumpHTML(a, { diff }).replace(/^<tr>.*?<\/tr>/, "") +
     '<tr><td colspan="19" class="tagB" style="text-align:left;padding-top:8px">B</td></tr>' + dumpHTML(b, { diff }).replace(/^<tr>.*?<\/tr>/, "");
   const only = $("onlyDiff").checked;
-  let h = '<tr><th>Position</th><th class="tagA">A hexa</th><th class="tagA">A déc.</th><th class="tagB">B hexa</th><th class="tagB">B déc.</th><th>B − A</th><th>Mes notes</th></tr>';
+  const F = FAC(); // en Facile, ni colonnes hexa ni positions en hexa
+  let h = '<tr><th>Position</th>' + (F ? "" : '<th class="tagA">A hexa</th>') + '<th class="tagA">A déc.</th>' + (F ? "" : '<th class="tagB">B hexa</th>') + '<th class="tagB">B déc.</th><th>B − A</th><th>Mes notes</th></tr>';
   for (let i = 0; i < Math.min(n, 256); i++) {
     const d = diff.has(i); if (only && !d) continue;
     const va = a[i], vb = b[i];
-    h += "<tr" + (d ? ' class="dif"' : "") + "><td>" + toHex(i) + " <span style='color:var(--muted)'>(" + i + ")</span></td><td>" + (va == null ? "-" : toHex(va)) + "</td><td>" + (va == null ? "-" : va) + "</td><td>" + (vb == null ? "-" : toHex(vb)) + "</td><td>" + (vb == null ? "-" : vb) + '</td><td class="d">' + (va == null || vb == null ? "-" : (vb - va > 0 ? "+" : "") + (vb - va)) + "</td><td>" + esc(notes[i] || "") + "</td></tr>";
+    h += "<tr" + (d ? ' class="dif"' : "") + "><td>" + (F ? i : toHex(i) + " <span style='color:var(--muted)'>(" + i + ")</span>") + "</td>" + (F ? "" : "<td>" + (va == null ? "-" : toHex(va)) + "</td>") + "<td>" + (va == null ? "-" : va) + "</td>" + (F ? "" : "<td>" + (vb == null ? "-" : toHex(vb)) + "</td>") + "<td>" + (vb == null ? "-" : vb) + '</td><td class="d">' + (va == null || vb == null ? "-" : (vb - va > 0 ? "+" : "") + (vb - va)) + "</td><td>" + esc(notes[i] || "") + "</td></tr>";
   }
   $("cmpTable").innerHTML = h;
 }
@@ -2120,7 +2371,8 @@ const MISSIONS = [
   { t: "3. Le dragon", d: "Ses écailles arrêtent les balles. Seules les roquettes lui font mal. Le jeu entier n'en contient que deux.", done: () => !!(flags & 2),
     h: ["Tire une roquette sur le dragon : regarde les dégâts et sa barre de vie. Combien de roquettes faut-il ?",
         "Ramasse la roquette du couloir et compare deux sauvegardes : quel octet passe de 00 à 01 ?",
-        "10000 ÷ 250 = 40 roquettes. 40 en hexa s'écrit 28. Un peu plus, c'est plus prudent."] },
+        "10000 ÷ 250 = 40 roquettes. 40 en hexa s'écrit 28. Un peu plus, c'est plus prudent.",
+        "", ""] }, // indices 4 et 5 : seulement en Facile et en Moyen (variantes @facile, @moyen ; vides = pas d'indice)
   { t: "4. Bonus : le coffre scellé", d: "Le parchemin de la prairie donne la position du coffre dans sa salle. Le dragon garde le reste du secret. Aucun chemin n'y mène.", done: () => !!(flags & 1),
     h: ["Il te faut trois informations : la case de la salle sur la carte du royaume, X et Y dans la salle.",
         "Le fragment de carte du dragon est recopié dans le carnet, en haut de cet onglet.",
@@ -2129,10 +2381,11 @@ const MISSIONS = [
     h: ["Sauvegarde juste avant Cupidon et juste après. Compare : plusieurs octets changent d'un coup.",
         "Un octet choisit l'arme, un autre attire les monstres. Un troisième changement se cache dans un octet que tu connais déjà, en binaire.",
         "Remets les deux octets du sort à 00 (l'arme peut aussi valoir 02 si tu avais l'épée). Le bit de Cupidon dans les drapeaux dit seulement qu'il est déjà passé."] },
-  { t: "6. Le titan", d: "Il frappe très fort : 10 vies par coup, 20 s'il t'écrase. Il a 400 points de vie et une balle fait 1 dégât. Les cœurs ne lui font rien.", done: () => !!(flags & 4),
+  { t: "6. Le titan", d: "Il frappe très fort : 10 vies par coup, 20 s'il t'écrase. Il a 400 points de vie et une balle fait 1 dégât. Les cœurs et les roquettes ne lui font rien. S'il ne te reste plus une balle, il reprend toutes ses forces.", done: () => !!(flags & 4),
     h: ["Un seul octet ne peut pas dépasser 255 (FF en hexa). C'est le maximum de vies possible.",
         "400 munitions ne tiennent pas dans un octet. Il faut écrire sur les deux octets des munitions.",
-        "400 = 1 × 256 + 144, donc 01 90. C'est tout juste : quelques balles ratent toujours. 02 00 = 512, c'est plus sûr."] },
+        "400 = 1 × 256 + 144, donc 01 90. C'est tout juste : quelques balles ratent toujours. 02 00 = 512, c'est plus sûr.",
+        "", ""] }, // indices 4 et 5 : seulement en Facile et en Moyen
   { t: "7. Octets mystères", d: "La sauvegarde cache encore des secrets. Certains octets ne bougent presque jamais, d'autres restent toujours à 00. Change-les et observe.", done: () => false,
     h: ["La malle à costumes de la prairie modifie un octet. Elle ne propose que 3 valeurs, mais un octet en accepte 256...",
         "Une potion du Couloir Maudit modifie un octet qui vaut 64 en hexa au début. Essaie plus petit, ou plus grand.",
@@ -2153,20 +2406,41 @@ setInterval(() => {
   if (!working) return;
   editTime++;
   if (editTime % 5 === 0) store.set("dko-edittime", editTime);
+  // un nouvel indice vient de se débloquer : l'onglet Missions clignote
+  if (editTime - lastHintAt === HINT_COST && MISSIONS.some((q, i) => !q.done() && (shownHints[i] || 0) < q.h.filter((h) => h).length)) appeler("mis");
 }, 1000);
+
+/* ================= Cadres rouges : où aller ensuite =================
+   Au fil du jeu, un cadre rouge clignote sur l'explorateur, puis sur l'onglet à ouvrir (Comparer, Missions).
+   Il s'éteint dès que l'élève y va (règle « rien ne change en silence », .claude/rules/ecran.md).
+   « une fois » : l'appel ne revient jamais (première sauvegarde, première entrée dans une arène...). */
+const appels = new Set(store.get("dko-appels", [])), appelsFaits = new Set(store.get("dko-appels-faits", []));
+function appeler(cible, uneFois) {
+  if (uneFois) { if (appelsFaits.has(uneFois)) return; appelsFaits.add(uneFois); store.set("dko-appels-faits", [...appelsFaits]); }
+  appels.add(cible); store.set("dko-appels", [...appels]); majAppels();
+}
+function vu(cible) { if (appels.delete(cible)) { store.set("dko-appels", [...appels]); majAppels(); } }
+function majAppels() {
+  const libre = $("tuto").hidden; // pendant le tutoriel, c'est lui qui montre où cliquer
+  $("bExp").classList.toggle("appel", libre && appels.size > 0 && $("mExp").hidden);
+  document.querySelector('[data-tab="cmp"]').classList.toggle("appel", libre && appels.has("cmp"));
+  document.querySelector('[data-tab="mis"]').classList.toggle("appel", libre && appels.has("mis"));
+}
+majAppels();
 const fmtMin = (sec) => Math.floor(sec / 60) + " min " + String(sec % 60).padStart(2, "0") + " s";
 function renderMissions() {
   const m = $("missions"); m.innerHTML = "";
   const wait = HINT_COST - (editTime - lastHintAt);
-  $("hintInfo").textContent = "Les indices se méritent : un nouvel indice toutes les " + HINT_COST / 60 + " minutes passées à modifier ou comparer tes sauvegardes (onglets Éditer et Comparer). Temps de travail : " + fmtMin(editTime) + ". " + (wait > 0 ? "Prochain indice dans " + fmtMin(wait) + "." : "Un indice est disponible !");
+  $("hintInfo").textContent = tx("diff.info", { d: diffNom() }) + " Les indices se méritent : un nouvel indice toutes les " + HINT_COST / 60 + " minutes passées à modifier ou comparer tes sauvegardes (onglets Éditer et Comparer). Temps de travail : " + fmtMin(editTime) + ". " + (wait > 0 ? "Prochain indice dans " + fmtMin(wait) + "." : "Un indice est disponible !");
   MISSIONS.forEach((q, i) => {
     const d = document.createElement("div"); d.className = "mis";
     const k = shownHints[i] || 0, done = q.done();
     d.innerHTML = "<h5></h5><p></p>"; d.querySelector("h5").textContent = q.t;
     const c = document.createElement("span"); c.className = "chip" + (done ? " done" : ""); c.textContent = done ? "réussi" : "à faire"; d.querySelector("h5").appendChild(c);
     d.querySelector("p").textContent = q.d;
-    for (let j = 0; j < k; j++) { const h = document.createElement("div"); h.className = "hint"; h.textContent = "Indice " + (j + 1) + " : " + q.h[j]; d.appendChild(h); }
-    if (k < q.h.length) {
+    const hs = q.h.filter((h) => h); // un indice vide n'existe pas dans cette difficulté
+    for (let j = 0; j < Math.min(k, hs.length); j++) { const h = document.createElement("div"); h.className = "hint"; h.textContent = "Indice " + (j + 1) + " : " + hs[j]; d.appendChild(h); }
+    if (k < hs.length) {
       const b = document.createElement("button"), wait = HINT_COST - (editTime - lastHintAt);
       if (wait > 0) { b.disabled = true; b.textContent = "Indice " + (k + 1) + " : encore " + fmtMin(wait) + " de travail sur les fichiers"; }
       else {
@@ -2192,7 +2466,7 @@ function renderRetenir(target) {
 }
 function renderJournal() {
   const j = $("journal");
-  j.textContent = skillsText() + "\n★ Succès : " + achText() + "\n" + visaText() + "\n" + (journal.length ? journal.join("\n") : "Carnet de route : vide. Les parchemins trouvés dans le jeu seront recopiés ici.");
+  j.textContent = tx("diff.info", { d: diffNom() }) + "\n" + skillsText() + "\n★ Succès : " + achText() + "\n" + visaText() + "\n" + (journal.length ? journal.join("\n") : "Carnet de route : vide. Les parchemins trouvés dans le jeu seront recopiés ici.");
 }
 $("expert").checked = expert;
 $("expert").onchange = (e) => { expert = e.target.checked; store.set("dko-expert", expert); toast(expert ? "Mode expert activé : la somme de contrôle est vérifiée." : "Mode expert désactivé."); };
@@ -2202,7 +2476,11 @@ $("bSave").onclick = openSave;
 $("bExp").onclick = () => openExp();
 function askName() {
   const v = $("pname").value.trim();
-  if (normName(v)) { pname = v; store.set("dko-name", pname); if (typeof loadCtrl === "function") loadCtrl(); return true; }
+  if (normName(v)) {
+    // en Difficile, un autre prénom range autrement : on le dit si des grandes sauvegardes existent déjà
+    if (DIF() && normName(pname) && normName(v) !== normName(pname) && files.some((f) => hexToBytes(f.hex).length === GRANDE)) toast(tx("dif.prenom"));
+    pname = v; store.set("dko-name", pname); if (typeof loadCtrl === "function") loadCtrl(); return true;
+  }
   toast("Écris d'abord ton prénom : il sert à calculer ton code visa."); $("pname").focus(); return false;
 }
 const ficheKey = () => "dko-fiche-" + nameTag(pname);
@@ -2220,6 +2498,23 @@ $("bFiches").onclick = () => {
 document.querySelectorAll("#mFiche [data-fiche]").forEach((a) => a.addEventListener("click", () => ficheOuverte(a.dataset.fiche)));
 function startGame() { if (askName()) needFiche(() => { newGame(); cv.focus(); }); }
 $("pname").value = pname;
+/* Choix de la difficulté : trois boutons sous le prénom. Il vaut pour la prochaine partie ; les gardiennes passées restent passées. */
+function renderDiffs() {
+  const f = $("diffs"); f.querySelectorAll("label").forEach((l) => l.remove());
+  $("diffLeg").textContent = tx("diff.titre");
+  for (const d of DIFFS) {
+    const l = document.createElement("label"), r = document.createElement("input"), b = document.createElement("b"), s = document.createElement("small");
+    r.type = "radio"; r.name = "diff"; r.value = d; r.checked = d === diff;
+    r.onchange = () => {
+      if (!r.checked || d === diff) return;
+      diff = d; store.set("dko-difficulte", diff); applyMissionTx(); aideRender();
+      toast(tx("diff.change", { d: diffNom() }));
+    };
+    b.textContent = tx("diff." + d); s.textContent = tx("diff." + d + ".aide");
+    l.append(r, b, s); f.appendChild(l);
+  }
+}
+renderDiffs();
 $("phone").hidden = !TOUCH;
 $("bStart").onclick = startGame;
 $("bRestart").onclick = newGame; $("bRestart2").onclick = newGame;
@@ -2237,7 +2532,7 @@ const debutBytes = () => { const f = files.find((q) => q.name === "debut.sav"); 
 const TUTO = [
   { t: "Avancer", hi: () => null,
     p: () => "Le jeu vient d'enregistrer tout seul debut.sav : l'état du début. Avance d'au moins 5 pas vers la droite avec les flèches (ou Q et D).",
-    ok: () => state === "play" && curLevel === LEVELS[0] && encode()[5] >= tuto.x0 + 5 },
+    ok: () => state === "play" && curLevel === LEVELS[0] && encode()[CASE("x")] >= tuto.x0 + 5 },
   { t: "Sauvegarder", hi: () => $("bSave"),
     p: () => "Appuie sur la touche P (ou sur le bouton Sauvegarder en haut).",
     ok: () => !$("mSave").hidden, then: () => { tuto.t0 = Date.now(); } },
@@ -2245,35 +2540,36 @@ const TUTO = [
     p: () => "Le jeu propose un nom de fichier. Tu peux le garder. Clique sur Enregistrer.",
     ok: () => files.some((f) => f.t >= tuto.t0 && !AUTO.includes(f.name)),
     then: () => { const f = files.filter((q) => !AUTO.includes(q.name)).sort((a, b) => a.t - b.t).pop(); const by = hexToBytes(f.hex);
-      tuto.file = f.name; tuto.orig = by[7]; tuto.goal = Math.min(255, tuto.orig + 4); tuto.x1 = by[5]; const d = debutBytes(); tuto.x0 = d ? d[5] : tuto.x0; } },
+      tuto.file = f.name; tuto.orig = by[CASE("vies")]; tuto.goal = Math.min(255, tuto.orig + 4); tuto.x1 = by[CASE("x")]; const d = debutBytes(); tuto.x0 = d ? d[CASE("x")] : tuto.x0; } },
   { t: "Ouvrir l'explorateur", hi: () => $("bExp"),
-    p: () => "Ta partie est maintenant un fichier de 32 octets. Ouvre l'explorateur de fichiers : touche E, ou le bouton en haut.",
+    p: () => "Ta partie est maintenant un fichier de " + LONGUEUR() + " octets. Ouvre l'explorateur de fichiers : touche E, ou le bouton en haut.",
     ok: () => !$("mExp").hidden },
   { t: "Regarder dedans", hi: () => $("tab-edit").hidden ? document.querySelector('[data-tab="edit"]') : $("edDump"),
-    p: () => "Dans la liste à gauche, clique sur " + tuto.file + ". Ses 32 octets sont écrits en hexa, par lignes de 16, numérotés à partir de 00. Clique sur la case 07 de la première ligne : elle vaut " + toHex(tuto.orig) + ", c'est ton nombre de vies (" + tuto.orig + ").",
-    ok: () => !$("mExp").hidden && !$("tab-edit").hidden && cur === tuto.file && (selOff === 7 || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.off === "7")) },
+    p: () => FAC() ? tx("tuto.f.regarder", { f: tuto.file, v: tuto.orig }) : "Dans la liste à gauche, clique sur " + tuto.file + ". Ses " + LONGUEUR() + " octets sont écrits en hexa, par lignes de 16, numérotés à partir de 00. Clique sur la case " + toHex(CASE("vies")) + (DIF() ? "" : " de la première ligne") + " : elle vaut " + toHex(tuto.orig) + ", c'est ton nombre de vies (" + tuto.orig + ").",
+    ok: () => !$("mExp").hidden && !$("tab-edit").hidden && cur === tuto.file && (selOff === CASE("vies") || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.off === String(CASE("vies")))) },
   { t: "Comparer avec le début", hi: () => $("tab-cmp").hidden ? document.querySelector('[data-tab="cmp"]') : $("selA").value !== "debut.sav" ? $("selA") : $("selB"),
     p: () => "Ouvre l'onglet Comparer. Choisis Fichier A : debut.sav et Fichier B : " + tuto.file + ". Les cases en rouge sont celles qui ont changé.",
     ok: () => !$("mExp").hidden && !$("tab-cmp").hidden && $("selA").value === "debut.sav" && $("selB").value === tuto.file },
   { t: "Qui compte tes pas ?", hi: () => $("cmpDump"),
-    p: () => "Une des cases rouges a changé parce que tu as avancé vers la droite. Quelle est sa position (en hexa) ?",
-    q: (v) => { const n = hexA(v); if (n === 5) return true;
-      if (n === 13 || n === 14) return "Celle-là change même si tu restes immobile : c'est le temps de jeu.";
-      if (n === 31) return "Celle-là change à chaque sauvegarde : c'est la somme de contrôle, la dernière case.";
-      if (isNaN(n)) return "Écris une position en hexa, par exemple 0A.";
+    p: () => FAC() ? tx("tuto.f.pas") : "Une des cases rouges a changé parce que tu as avancé vers la droite. Quelle est sa position (en hexa) ?",
+    q: (v) => { const n = FAC() ? decA(v) : hexA(v); if (n === CASE("x")) return true;
+      if (n === CASE("temps") || n === CASE("temps") + 1) return "Celle-là change même si tu restes immobile : c'est le temps de jeu.";
+      if (n === LONGUEUR() - 1) return "Celle-là change à chaque sauvegarde : c'est la somme de contrôle, la dernière case.";
+      if (isNaN(n)) return FAC() ? tx("tuto.f.pos") : "Écris une position en hexa, par exemple 0A.";
       return "Non. Cherche parmi les cases rouges. La position se lit avec le numéro de ligne et de colonne."; } },
   { t: "De combien ?", hi: () => $("cmpDump"),
-    p: () => "La case 05 vaut " + toHex(tuto.x0) + " dans debut.sav et " + toHex(tuto.x1) + " dans " + tuto.file + ". De combien de cases as-tu avancé ? Réponds en décimal.",
+    p: () => FAC() ? tx("tuto.f.combien", { a: tuto.x0, b: tuto.x1, f: tuto.file }) : "La case " + toHex(CASE("x")) + " vaut " + toHex(tuto.x0) + " dans debut.sav et " + toHex(tuto.x1) + " dans " + tuto.file + ". De combien de cases as-tu avancé ? Réponds en décimal.",
     q: (v) => { const d = tuto.x1 - tuto.x0, n = decA(v); if (n === d) return true;
-      if (hexA(v) === d && n !== d) return "C'est écrit en hexa. Convertis en décimal.";
+      if (!FAC() && hexA(v) === d && n !== d) return "C'est écrit en hexa. Convertis en décimal.";
+      if (FAC() && !isNaN(n)) return tx("tuto.f.soustraire");
       if (isNaN(n)) return "Écris un nombre en décimal.";
       return "Non. Convertis les deux valeurs en décimal, puis fais la soustraction."; } },
-  { t: "Modifier l'octet", hi: () => $("tab-edit").hidden ? document.querySelector('[data-tab="edit"]') : $("edTable").querySelector('input.hx[data-off="7"]'),
-    p: () => "Reviens dans l'onglet Éditer, sur " + tuto.file + ". Dans la case 07, efface " + toHex(tuto.orig) + " et écris " + toHex(tuto.goal) + ". Tu vas passer à " + tuto.goal + " vies.",
-    ok: () => cur === tuto.file && buf && buf[7] === tuto.goal },
+  { t: "Modifier l'octet", hi: () => $("tab-edit").hidden ? document.querySelector('[data-tab="edit"]') : $("edTable").querySelector('input.' + (FAC() ? "dec" : "hx") + '[data-off="' + CASE("vies") + '"]'),
+    p: () => FAC() ? tx("tuto.f.modifier", { f: tuto.file, a: tuto.orig, b: tuto.goal }) : "Reviens dans l'onglet Éditer, sur " + tuto.file + ". Dans la case " + toHex(CASE("vies")) + ", efface " + toHex(tuto.orig) + " et écris " + toHex(tuto.goal) + ". Tu vas passer à " + tuto.goal + " vies.",
+    ok: () => cur === tuto.file && buf && buf[CASE("vies")] === tuto.goal },
   { t: "Enregistrer le fichier", hi: () => $("bWrite"),
     p: () => "Pour l'instant, la modification n'est que dans l'éditeur. Clique sur Enregistrer pour l'écrire dans le fichier.",
-    ok: () => { const f = files.find((q) => q.name === tuto.file); return f && hexToBytes(f.hex)[7] === tuto.goal && !dirty; } },
+    ok: () => { const f = files.find((q) => q.name === tuto.file); return f && hexToBytes(f.hex)[CASE("vies")] === tuto.goal && !dirty; } },
   { t: "Remettre la sauvegarde", hi: () => $("bLoadGame"),
     p: () => "Reprends la partie avec ce fichier, sans rien télécharger : clique sur Charger dans le jeu.",
     ok: () => $("mExp").hidden && state === "play" && lives === tuto.goal,
@@ -2316,12 +2612,12 @@ function tutoStart() {
   newGame();
   closeModals();
   const d = debutBytes();
-  Object.assign(tuto, { on: true, i: 0, t0: Date.now(), file: null, x0: d ? d[5] : 1, qok: false }); selOff = 0;
-  $("tuto").hidden = false; tutoShow();
+  Object.assign(tuto, { on: true, i: 0, t0: Date.now(), file: null, x0: d ? d[CASE("x")] : 1, qok: false }); selOff = 0;
+  $("tuto").hidden = false; majAppels(); tutoShow();
   clearInterval(tuto.timer); tuto.timer = setInterval(tutoTick, 250);
 }
 function tutoStop() {
-  tuto.on = false; clearInterval(tuto.timer); tutoHi(null); $("tuto").hidden = true; cv.focus();
+  tuto.on = false; clearInterval(tuto.timer); tutoHi(null); $("tuto").hidden = true; majAppels(); cv.focus();
 }
 $("bTuto").onclick = $("bTutoT").onclick = () => { if (state === "title" && !askName()) return; needFiche(tutoStart); };
 $("tutoQuit").onclick = tutoStop; $("tutoNext").onclick = tutoStop;
@@ -2332,13 +2628,37 @@ function profCheck(line) {
   const m = line.trim().match(/^(.*?)[\s;,:\t]+([A-Za-z0-9]{3})[\s-]*([A-Za-z0-9]{3})\s*$/);
   if (!m) return { name: line.trim(), code: "", res: "Ligne illisible : prénom puis code", cls: "bad" };
   const name = m[1].trim(), code = (m[2] + "-" + m[3]).toUpperCase();
-  for (const br of [0, 1]) for (let pg = 0; pg < 16384; pg++) if (visaFor(name, pg, br) === code) {
+  for (const br of [0, 1]) for (let pg = 0; pg < 49152; pg++) if (visaFor(name, pg, br) === code) {
     const f = FLAGN.filter((_, i) => pg & (1 << i)), sc = SECN.filter((_, i) => pg & (16 << i));
-    const txt = "Drapeaux " + f.length + "/4" + (f.length ? " (" + f.join(", ") + ")" : "") + " · Secrets " + sc.length + "/4" + (sc.length ? " (" + sc.join(", ") + ")" : "") + ((pg & 6) === 6 ? " · jeu gagné" : "") + " · gardiens " + [0, 1, 2, 3].filter((i) => pg & (1024 << i)).length + "/4" + (pg & 512 ? " · prise en main réussie" : " · prise en main incomplète") + (pg & 256 ? " · tutoriel validé" : " · tutoriel pas fait");
+    const txt = (pg & 16384 ? "Facile" : pg & 32768 ? "Difficile" : "Moyen") + " · Drapeaux " + f.length + "/4" + (f.length ? " (" + f.join(", ") + ")" : "") + " · Secrets " + sc.length + "/4" + (sc.length ? " (" + sc.join(", ") + ")" : "") + ((pg & 6) === 6 ? " · jeu gagné" : "") + " · gardiens " + [0, 1, 2, 3].filter((i) => pg & (1024 << i)).length + "/4" + (pg & 512 ? " · prise en main réussie" : " · prise en main incomplète") + (pg & 256 ? " · tutoriel validé" : " · tutoriel pas fait");
     return br ? { name, code, res: "Sauvegarde d'un autre élève, ou créée avant de taper ce prénom. " + txt, cls: "warn" } : { name, code, res: txt, cls: "ok" };
   }
   return { name, code, res: "Code faux pour ce prénom", cls: "bad" };
 }
+// #prof : la disposition de la grande sauvegarde d'un élève (Difficile), triée par case
+const NOMS_CHAMPS = { carteX: "case X de la carte", carteY: "case Y de la carte", x: "X dans le niveau", y: "Y", vies: "vies", munitions: "munitions (2 octets)",
+  roquettes: "roquettes", drapeaux: "drapeaux (sans le dragon)", pieces: "pièces", temps: "temps de jeu (2 octets)", costume: "costume", taille: "taille", arme: "arme",
+  parfum: "parfum", lune: "secret : lune", disco: "secret : disco", kitano: "secret : Kitano", proprietaire: "propriétaire (2 octets)", prenom: "prénom (7 lettres)",
+  paquet: "paquet magique du dragon (14 octets)", emplacement0: "monstre ou objet 1 (4 octets)", emplacement1: "monstre ou objet 2 (4 octets)",
+  emplacement2: "monstre ou objet 3 (4 octets)", emplacement3: "monstre ou objet 4 (4 octets)" };
+function dispoRun() {
+  const nom = $("dispoNom").value, out = $("dispoOut"); out.innerHTML = "";
+  if (!normName(nom)) { out.textContent = "Écris un prénom."; return; }
+  const d = disposition(nom), t = document.createElement("table");
+  t.innerHTML = "<tr><th>Case</th><th>Ce qu'elle range</th></tr>";
+  const l = Object.entries(d).sort((a, b) => a[1] - b[1]);
+  l.unshift(["sig", 0]); l.push(["somme", GRANDE - 1]);
+  for (const [k, c] of l) {
+    const tr = t.insertRow();
+    tr.insertCell().textContent = toHex(c) + " (" + c + ")";
+    tr.insertCell().textContent = k === "sig" ? "signature « DO » et version 03 (cases 00 à 02)" : k === "somme" ? "somme de contrôle" : NOMS_CHAMPS[k];
+  }
+  const tag = nameTag(nom), p = document.createElement("p");
+  p.textContent = "Sa marque (propriétaire) : " + toHex(tag >> 8) + " " + toHex(tag & 255) + ". Paquet du dragon : " + paquetDragon(tag).map(toHex).join(" ") + ".";
+  out.append(t, p);
+}
+$("dispoGo").onclick = dispoRun;
+$("dispoNom").addEventListener("keydown", (e) => { if (e.key === "Enter") dispoRun(); });
 function profRun() {
   const rows = $("profIn").value.split(/\n/).filter((l) => l.trim()).map(profCheck);
   const t = document.createElement("table");
@@ -2460,7 +2780,8 @@ function fakeSave(o) {
   b[31] = b.slice(0, 31).reduce((a, v) => a + v, 0) & 255;
   return b.slice(0, 32);
 }
-const row = (label, b, r) => ({ label, off: r * 16, bytes: b.slice(r * 16, r * 16 + 16) });
+// all : la sauvegarde entière, pour la ranger aux cases de l'élève en Difficile
+const row = (label, b, r) => ({ label, off: r * 16, bytes: b.slice(r * 16, r * 16 + 16), all: b.slice(0, 32) });
 const digitsHex = (lo, hi) => { const l = []; for (let v = lo; v <= hi; v++) if (/^[0-9]+$/.test(toHex(v))) l.push(v); return l; };
 
 // ---- Gardien 1 : la méthode (sauvegarder, charger, comparer, modifier) et le stockage ----
@@ -2610,7 +2931,8 @@ Q("r_x", 2, 3, ["Entre A et B (octets en hexa), de combien de cases le héros a-
   "{xa}, c'est la position X dans A."], () => {
   const k = ri(16, 25), xa = ri(2, 30), xb = xa + k, kh = Number(toHex(k));
   if (new Set([k, kh, xb, xa]).size < 4) return null;
-  return { v: { k, kh, xa, xb, ha: toHex(xa), hb: toHex(xb) }, rows: [row("A", fakeSave({ 5: xa, 14: 40 }), 0), row("B", fakeSave({ 5: xb, 14: 52 }), 0)] };
+  // k1 : le piège du Facile (une case de trop), calculé sans changer le tirage de la classe
+  return { v: { k, kh, k1: xa === k + 1 ? k - 1 : k + 1, xa, xb, ha: toHex(xa), hb: toHex(xb) }, rows: [row("A", fakeSave({ 5: xa, 14: 40 }), 0), row("B", fakeSave({ 5: xb, 14: 52 }), 0)] };
 });
 
 // ---- Gardien 3 : hexa et limites ----
@@ -2666,7 +2988,8 @@ Q("d_write", 4, 2, ["Tu veux {n} munitions ({n} en décimal). Qu'écris-tu dans 
   "Il manque les paquets de 256 : ça ne ferait que {lo} munitions.",
   "C'est {n} écrit en décimal. Lu en hexa, ça ferait {dv} munitions."], () => {
   const n = ri(260, 399), hi = n >> 8, lo = n & 255, ds = String(n).padStart(4, "0"); // au-delà de 399, le piège « décimal » dépasserait 999
-  const o = { n, hi, lo, h1: toHex(hi), h2: toHex(lo), d1: ds.slice(0, 2), d2: ds.slice(2), dv: parseInt(ds, 16) };
+  const o = { n, hi, lo, h1: toHex(hi), h2: toHex(lo), d1: ds.slice(0, 2), d2: ds.slice(2), dv: parseInt(ds, 16),
+    dd1: Math.floor(n / 100), dd2: n % 100, ddv: Math.floor(n / 100) * 256 + n % 100 }; // dd : le piège du Facile, {n} coupé en morceaux décimaux
   if (new Set([o.h1 + o.h2, o.h2 + o.h1, "00" + o.h2, o.d1 + o.d2]).size < 4) return null;
   return { v: o };
 });
@@ -2677,9 +3000,123 @@ Q("d_lim", 4, 3, ["Ta cartouchière tient 999 munitions au plus. Pour {n} muniti
   "Le jeu lit les deux cases : {h2} {h1} vaut {sw}.",
   "Le jeu ne devine rien : il lit les cases telles qu'elles sont."], () => {
   const n = ri(260, 999), hi = n >> 8, lo = n & 255; if (lo < 4) return null;
-  return { v: { n, lo, h1: toHex(hi), h2: toHex(lo), sw: lo * 256 + hi } };
+  return { v: { n, lo, hi, h1: toHex(hi), h2: toHex(lo), sw: lo * 256 + hi } };
 });
 
+/* Variantes Facile des questions : mêmes valeurs tirées, cases et octets en décimal.
+   La gardienne 3 garde l'hexa (l'écriture des vrais fichiers), avec la case des roquettes appelée par son nom. */
+txDef("Gardiennes, variantes Facile (en décimal)", {
+  "q.m1.w3@facile": "Pendant que tu ramassais dix pièces, beaucoup d'autres choses ont changé (le temps, la position...). Et le nombre 10 peut se trouver dans plusieurs cases.",
+  "q.m5.c1@facile": "Le temps de jeu (cases 13 et 14) et la dernière case (31).",
+  "q.s3.w2@facile": "Si : ton prénom est écrit en texte dans la sauvegarde (cases 24 à 30).",
+  "q.s3.w1@facile": "Oui : « vies=5; » prend 7 octets, le binaire un seul. Et la machine n'a rien à déchiffrer : elle sait que la case 7, ce sont les vies.",
+  "q.m6.q@facile": "Tu veux savoir à quoi sert la case 20. Quelle méthode te le dira à coup sûr ?",
+  "q.m6.c1@facile": "Je note la valeur de la case 20, je la change, j'enregistre, je charge et j'observe ce qui change dans le jeu.",
+  "q.m6.c3@facile": "Je mets 255 dans toutes les cases du fichier.",
+  "q.m6.w3@facile": "Mettre 255 dans une case pour voir, pourquoi pas. Mais dans toutes, la signature (cases 0 à 2) serait abîmée : le jeu refuserait le fichier.",
+  "q.m6.w4@facile": "Entre ces deux fichiers, seuls le temps et la dernière case changent : la case 20 reste pareille, tu n'apprends rien sur elle.",
+  "q.r_case.c1@facile": "7", "q.r_case.c2@facile": "5", "q.r_case.c3@facile": "8", "q.r_case.c4@facile": "12",
+  "q.r_case.w1@facile": "Oui : la case 7, sur la première ligne.",
+  "q.r_case.w2@facile": "5, c'est X : la position du héros dans le niveau.",
+  "q.r_case.w3@facile": "8 et 9 rangent les munitions, sur deux cases.",
+  "q.r_case.w4@facile": "12, ce sont les pièces.",
+  "q.r_vies.q@facile": "Voici la première ligne d'une sauvegarde. Combien de vies ?",
+  "q.r_vies.c2@facile": "7",
+  "q.r_vies.w1@facile": "Oui : la case 7 vaut {v}.",
+  "q.r_vies.w2@facile": "7, c'est le numéro de la case des vies. Ce qu'elle contient, c'est {v}.",
+  "q.r_vies.w4@facile": "{a}, ce sont les munitions (cases 8 et 9).",
+  "q.r_vies.w3@facile": "{y}, c'est la case 6 : la position Y.",
+  "q.r_nom.q@facile": "Voici la deuxième ligne d'une sauvegarde. Les cases 24 à 30 rangent un prénom, une lettre par octet. Chaque lettre a un code : 65 = A, 66 = B, 67 = C... (toutes les lettres sont dans l'aide-mémoire). Quel prénom ?",
+  "q.r_nom.w2@facile": "Les lettres se lisent dans l'ordre des cases, de 24 vers 30.",
+  "q.r_nom.w3@facile": "Ces nombres sont des codes de lettres : 65 = A, 66 = B... Un texte est rangé comme des nombres.",
+  "q.r_nom.w4@facile": "Recompte avec la table des lettres de l'aide-mémoire : 65 = A, 66 = B, 67 = C... Chaque code donne une seule lettre.",
+  "ev.non.avance@facile": "la case 5 (X) n'a pas changé : le héros n'a pas avancé.",
+  "ev.non.vie@facile": "la case 7 (les vies) n'a pas changé : il n'a pas perdu de vie.",
+  "ev.non.caisse@facile": "la case 9 (les munitions) n'a pas changé : il n'a pas ramassé de caisse.",
+  "ev.non.pieces@facile": "la case 12 (les pièces) n'a pas changé : il n'a pas ramassé de pièces.",
+  "ev.oui.avance@facile": "la case 5 (X) a changé : le héros a avancé.",
+  "ev.oui.vie@facile": "la case 7 (les vies) a baissé : il a perdu une vie.",
+  "ev.oui.caisse@facile": "la case 9 (les munitions) a augmenté : il a ramassé une caisse.",
+  "ev.oui.pieces@facile": "la case 12 (les pièces) a augmenté : il a ramassé des pièces.",
+  "q.r_cmp.w1@facile":"Oui : 5 = X, 7 = vies, 9 = munitions, 12 = pièces. Les cases rouges disent ce qui a changé.",
+  "q.r_x.q@facile": "Entre A et B, de combien de cases le héros a-t-il avancé ?",
+  "q.r_x.c2@facile": "{k1}",
+  "q.r_x.w1@facile": "Oui : X passe de {xa} à {xb} : {xb} − {xa} = {k} cases.",
+  "q.r_x.w2@facile": "Recompte : de {xa} à {xb}, il y a {xb} − {xa} = {k} pas.",
+  "q.h_conv.q@facile": "Dans les vrais fichiers, les octets s'écrivent en hexa. Tu veux {n} roquettes ({n} en décimal). Qu'écrirait un vrai éditeur dans la case des roquettes ?",
+  "q.h_conv.w2@facile": "{n} est le nombre en décimal. Un vrai éditeur lirait {n} en hexa, ce qui vaut {v2}.",
+  "q.h_dec.q@facile": "Dans un vrai éditeur, la case des roquettes montre {s} en hexa. Combien de roquettes ? Réponds en décimal.",
+  "q.h_lim_ko.q@facile": "Ton sac tient 50 roquettes au plus. Dans un vrai éditeur, tu écris {s} (en hexa) dans la case des roquettes, puis tu charges. Que se passe-t-il ?",
+  "q.h_lim_ok.q@facile": "Ton sac tient 50 roquettes au plus. Dans un vrai éditeur, tu écris {s} (en hexa) dans la case des roquettes, puis tu charges. Que se passe-t-il ?",
+  "q.d_read.q@facile": "Les cases 8 et 9 (les munitions) valent {hi} et {lo}. Combien de munitions ?",
+  "q.d_read.w1@facile": "Oui : la case 8 compte les paquets de 256. {hi} × 256 + {lo} = {n}.",
+  "q.d_read.w2@facile": "Tu as lu seulement la case 9. La case 8 compte les paquets de 256.",
+  "q.d_read.w3@facile": "On n'additionne pas : la case 8 vaut 256 fois plus.",
+  "q.d_read.w4@facile": "Tu as lu les cases à l'envers : c'est la case de gauche (8) qui compte 256 fois plus.",
+  "q.d_write.q@facile": "Tu veux {n} munitions. Qu'écris-tu dans les cases 8 et 9 ?",
+  "q.d_write.c1@facile": "{hi} et {lo}", "q.d_write.c2@facile": "{lo} et {hi}", "q.d_write.c3@facile": "0 et {lo}", "q.d_write.c4@facile": "{dd1} et {dd2}",
+  "q.d_write.w1@facile": "Oui : {n} = {hi} × 256 + {lo}, donc {hi} dans la case 8, puis {lo} dans la case 9.",
+  "q.d_write.w2@facile": "C'est à l'envers : la case de gauche (8) compte les paquets de 256.",
+  "q.d_write.w4@facile": "Tu as coupé {n} en morceaux de 100. Mais la case 8 compte les paquets de 256 : {dd1} et {dd2} font {ddv} munitions.",
+  "q.d_lim.q@facile": "Ta cartouchière tient 999 munitions au plus. Pour {n} munitions, tu écris {lo} et {hi} dans les cases 8 et 9. Que se passe-t-il ?",
+  "q.d_lim.w1@facile": "Oui : à l'envers, {lo} et {hi} valent {lo} × 256 + {hi} = {sw}, bien plus que 999.",
+  "q.d_lim.w2@facile": "L'ordre compte : {lo} et {hi} valent {sw}, pas {n}.",
+  "q.d_lim.w3@facile": "Le jeu lit les deux cases : {lo} et {hi} valent {sw}."
+});
+/* Variantes Difficile des questions : les octets montrés sont rangés aux cases de l'élève (64 octets, lignesGrandes)
+   et les questions ne donnent pas les cases qu'il doit trouver lui-même ({cv}, {cx}... : ses cases à lui, ajoutées à l'affichage). */
+txDef("Gardiennes, variantes Difficile (la grande sauvegarde)", {
+  "q.m5.c1@difficile": "Les deux cases du temps de jeu, et la dernière case.",
+  "q.s3.w1@difficile": "Oui : « vies=5; » prend 7 octets, le binaire un seul. Et la machine n'a rien à déchiffrer : elle sait dans quelle case sont les vies.",
+  "q.s3.w2@difficile": "Si : ton prénom est écrit en texte dans la sauvegarde, dans 7 cases à la suite.",
+  "q.r_case.c1@difficile": "{cv}", "q.r_case.c2@difficile": "{cx}", "q.r_case.c3@difficile": "{ca}", "q.r_case.c4@difficile": "{cc}",
+  "q.r_case.w1@difficile": "Oui : chez toi, les vies sont dans la case {cv}.",
+  "q.r_case.w2@difficile": "{cx}, c'est X : la position du héros dans le niveau.",
+  "q.r_case.w3@difficile": "{ca} et la suivante rangent les munitions, sur deux octets.",
+  "q.r_case.w4@difficile": "{cc}, ce sont les pièces.",
+  "q.r_vies.q@difficile": "Voici une sauvegarde rangée comme la tienne, en hexa. Combien de vies ? Réponds en décimal.",
+  "q.r_vies.w1@difficile": "Oui : ta case des vies ({cv}) vaut {h} en hexa, soit {v} en décimal.",
+  "q.r_vies.w3@difficile": "{y}, c'est la position Y (case {cy}).",
+  "q.r_vies.w4@difficile": "{a}, ce sont les munitions (cases {ca} et {ca2}).",
+  "q.r_nom.q@difficile": "Voici une sauvegarde rangée comme la tienne. Quelque part, 7 cases à la suite rangent un prénom, une lettre par octet. Les codes sont en hexa : 41 = A, 42 = B, 43 = C... (toutes les lettres sont dans l'aide-mémoire). Quel prénom ?",
+  "q.r_nom.w2@difficile": "Les lettres se lisent dans l'ordre des cases, de la plus petite à la plus grande.",
+  "q.r_cmp.w1@difficile": "Oui : chez toi, {cx} = X, {cv} = vies, {ca2} = munitions, {cc} = pièces. Les cases rouges disent ce qui a changé.",
+  "ev.non.avance@difficile": "la case de X n'a pas changé : le héros n'a pas avancé.",
+  "ev.non.vie@difficile": "la case des vies n'a pas changé : il n'a pas perdu de vie.",
+  "ev.non.caisse@difficile": "les cases des munitions n'ont pas changé : il n'a pas ramassé de caisse.",
+  "ev.non.pieces@difficile": "la case des pièces n'a pas changé : il n'a pas ramassé de pièces.",
+  "ev.oui.avance@difficile": "la case de X a changé : le héros a avancé.",
+  "ev.oui.vie@difficile": "la case des vies a baissé : il a perdu une vie.",
+  "ev.oui.caisse@difficile": "les cases des munitions ont augmenté : il a ramassé une caisse.",
+  "ev.oui.pieces@difficile": "la case des pièces a augmenté : il a ramassé des pièces.",
+  "q.h_conv.q@difficile": "Tu veux {n} roquettes ({n} en décimal). Qu'écris-tu dans ta case des roquettes ? Dans la sauvegarde, on écrit en hexa.",
+  "q.h_dec.q@difficile": "Ta case des roquettes vaut {s} en hexa. Combien de roquettes ? Réponds en décimal.",
+  "q.h_lim_ko.q@difficile": "Ton sac tient 50 roquettes au plus. Tu écris {s} (en hexa) dans ta case des roquettes, tu enregistres et tu charges. Que se passe-t-il ?",
+  "q.h_lim_ok.q@difficile": "Ton sac tient 50 roquettes au plus. Tu écris {s} (en hexa) dans ta case des roquettes, tu enregistres et tu charges. Que se passe-t-il ?",
+  "q.d_read.q@difficile": "Tes deux cases des munitions valent {h1} {h2} en hexa. Combien de munitions ? Réponds en décimal.",
+  "q.d_read.w1@difficile": "Oui : la première case compte les paquets de 256. {hi} × 256 + {lo} = {n}.",
+  "q.d_read.w2@difficile": "Tu as lu seulement la seconde case. La première compte les paquets de 256.",
+  "q.d_read.w3@difficile": "On n'additionne pas : la première case vaut 256 fois plus.",
+  "q.d_read.w4@difficile": "Tu as lu les cases à l'envers : c'est la case de gauche qui compte 256 fois plus.",
+  "q.d_write.q@difficile": "Tu veux {n} munitions ({n} en décimal). Qu'écris-tu dans tes deux cases des munitions, en hexa ?",
+  "q.d_write.w2@difficile": "C'est à l'envers : la case de gauche compte les paquets de 256.",
+  "q.d_lim.q@difficile": "Ta cartouchière tient 999 munitions au plus. Pour {n} munitions, tu écris {h2} {h1} (en hexa) dans tes deux cases des munitions. Que se passe-t-il ?"
+});
+// Difficile : les octets d'une question, rangés aux cases de l'élève ; quatre lignes par sauvegarde, A et B alternées
+function lignesGrandes(rows) {
+  const parSave = new Map();
+  for (const r of rows) {
+    if (!parSave.has(r.label)) parSave.set(r.label, r.all ? r.all.slice() : new Array(32).fill(0));
+    if (!r.all) r.bytes.forEach((v, i) => { parSave.get(r.label)[r.off + i] = v; });
+  }
+  const out = [];
+  for (let k = 0; k < GRANDE / 16; k++) for (const [label, b32] of parSave) {
+    const g = versGrande(b32, pname); g[GRANDE - 1] = sommeCtl(g, GRANDE - 1);
+    out.push({ label, off: k * 16, bytes: g.slice(k * 16, k * 16 + 16) });
+  }
+  return out;
+}
+const casesV = () => { const c = (n) => toHex(CASE(n)); return { cv: c("vies"), cx: c("x"), cy: c("y"), ca: c("munitions"), ca2: toHex(CASE("munitions") + 1), cc: c("pieces"), cr: c("roquettes") }; };
 function makeQ(q, graine) {
   if (graine) rngS = h32(graine) || 1;
   try { for (let k = 0; k < 30; k++) { const r = q.gen(); if (r) return { q, v: r.v || {}, rows: r.rows || [] }; } }
@@ -2692,7 +3129,7 @@ function makeQ(q, graine) {
    revient en rappel à une gardienne suivante (règle 7 de docs/PEDAGOGIE.md).
    L'espace enseignant change l'ordre et l'importance (dans ce navigateur ; « Exporter mes corrections »
    pour la classe). Changer CLASSE change tous les nombres d'un coup. */
-const CLASSE = "2026", NPOSE = 3;
+const NPOSE = 3; // CLASSE est défini plus haut, avec la difficulté (il tire aussi les cases du Difficile)
 const QORD0 = {
   1: ["m1", "m6", "s3", "m7", "m2", "m4", "m5", "s1", "s2", "m3"],
   2: ["r_vies", "r_nom", "r_cmp", "r_case", "r_x"],
@@ -2733,28 +3170,39 @@ function fixedQ(g, i) {
 }
 const inSeq = (g, id) => seqOf(g).some((x) => x.id === id && !x.rappel);
 /* Aide-mémoire (fenêtre des gardiennes, cours) : l'hexa en clair, la table hexa vers décimal, les codes des lettres. */
+let avecHexFacile = false; // vrai pendant la gardienne 3 en Facile : l'aide montre alors aussi l'hexa
 function aideHexHTML() {
   const H = "0123456789ABCDEF".split("");
   let t = '<div class="tw"><table><tr><th></th>' + H.map((c) => "<th>" + c + "</th>").join("") + "</tr>";
   for (let a = 0; a < 16; a++) t += "<tr><th>" + H[a] + "</th>" + H.map((_, b) => "<td>" + (a * 16 + b) + "</td>").join("") + "</tr>";
   t += "</table></div>";
   const lettres = (de, a) => { const l = []; for (let c = de; c <= a; c++) l.push(c); return l; };
-  const ligne = (l) => "<tr><th>Lettre</th>" + l.map((c) => '<td class="l">' + String.fromCharCode(c) + "</td>").join("") + "</tr><tr><th>Hexa</th>" + l.map((c) => "<td>" + toHex(c) + "</td>").join("") + "</tr>";
+  const ligne = (l) => "<tr><th>Lettre</th>" + l.map((c) => '<td class="l">' + String.fromCharCode(c) + "</td>").join("") + "</tr><tr><th>" + (FAC() ? "Code" : "Hexa") + "</th>" + l.map((c) => "<td>" + nb(c) + "</td>").join("") + "</tr>";
   const asc = '<div class="tw"><table>' + ligne(lettres(65, 77)) + ligne(lettres(78, 90)) + "</table></div>";
+  // Facile : les codes des lettres en décimal ; l'hexa seulement pour la gardienne 3, présenté comme l'écriture des vrais fichiers
+  if (FAC()) return (avecHexFacile ? tx("aide.f.hexa") + t : "") + tx("aide.f.lettres") + asc;
   return "<p>Dans le jeu, les octets et les numéros de case sont écrits en <b>hexa</b> (base 16) : 0 à 9, puis A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Le chiffre de gauche compte les paquets de 16 : 2C = 2 × 16 + 12 = 44.</p>" +
     "<p><b>Hexa vers décimal.</b> La ligne donne le chiffre de gauche, la colonne celui de droite. Exemple : ligne 2, colonne C, on lit 44.</p>" + t +
     "<p><b>Les lettres (codes ASCII).</b> Chaque lettre du prénom est rangée dans un octet, avec ce code en hexa. 20 = espace, 30 à 39 = chiffres 0 à 9, 00 = case vide (fin du prénom).</p>" + asc;
 }
-document.querySelectorAll(".aideHex .aideIn").forEach((d) => { d.innerHTML = aideHexHTML(); });
-
+const aideRender = () => document.querySelectorAll(".aideHex .aideIn").forEach((d) => { d.innerHTML = aideHexHTML(); });
+aideRender();
+txDef("Aide-mémoire, variante Facile", {
+  "aide.f.hexa": "<p>Dans les vrais fichiers, les octets s'écrivent en <b>hexa</b> (base 16) : 0 à 9, puis A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Le chiffre de gauche compte les paquets de 16.</p><p><b>Exemple résolu.</b> 2C = 2 × 16 + 12 = 32 + 12 = 44. Dans l'autre sens : 44 = 2 paquets de 16 (32), reste 12, qui s'écrit C. Donc 44 s'écrit 2C.</p><p><b>Hexa vers décimal.</b> La ligne donne le chiffre de gauche, la colonne celui de droite. Exemple : ligne 2, colonne C, on lit 44.</p>",
+  "aide.f.lettres": "<p><b>Les lettres (codes ASCII).</b> Chaque lettre du prénom est rangée dans une case, avec ce code. 32 = espace, 48 à 57 = chiffres 0 à 9, 0 = case vide (fin du prénom).</p>",
+  "aide.f.titre": "Aide-mémoire : les codes des lettres",
+  "aide.f.titre3": "Aide-mémoire : lire l'hexa des vrais fichiers, et les lettres"
+});
 function dumpRowsHTML(rows) {
   if (!rows.length) return "";
-  let h = '<table class="cdump"><caption>Octets écrits en hexa. En haut : le numéro de chaque case, en hexa aussi.</caption><tr><th></th>' + rows[0].bytes.map((_, i) => "<th>" + toHex(rows[0].off + i) + "</th>").join("") + "</tr>";
+  const F = FAC();
+  if (DIF()) rows = lignesGrandes(rows);
+  let h = '<table class="cdump"><caption>' + (F ? tx("dump.f.cap") : DIF() ? tx("dump.d.cap") : "Octets écrits en hexa. En haut : le numéro de chaque case, en hexa aussi.") + '</caption><tr><th></th>' + rows[0].bytes.map((_, i) => "<th>" + nb(rows[0].off + i) + "</th>").join("") + "</tr>";
   const multi = rows.length > 1;
   for (const r of rows) {
-    h += "<tr><th>" + (r.label ? r.label + " " : "") + toHex(r.off) + "</th>" + r.bytes.map((v, i) => {
-      const dif = multi && rows.some((o) => o.bytes[i] !== v);
-      return '<td style="' + (dif ? "color:var(--diff);font-weight:700;text-decoration:underline" : "") + '">' + toHex(v) + "</td>";
+    h += "<tr><th>" + (r.label ? r.label + " " : "") + nb(r.off) + "</th>" + r.bytes.map((v, i) => {
+      const dif = multi && rows.some((o) => o.off === r.off && o.bytes[i] !== v);
+      return '<td style="' + (dif ? "color:var(--diff);font-weight:700;text-decoration:underline" : "") + '">' + nb(v) + "</td>";
     }).join("") + "</tr>";
   }
   return h + "</table>";
@@ -2786,16 +3234,18 @@ function showQ(cur) {
   const q = QUESTIONS.find((x) => x.id === cur.id);
   if (!q) { gm().cur = null; nextQ(); return; }
   const m = gm();
-  ctrl.q = { q, v: cur.v, rows: cur.rows, rang: cur.rang || ctrl.serie + 1 }; ctrl.last = cur.id;
+  // en Difficile, les cases de l'\u00e9l\u00e8ve s'ajoutent aux valeurs tir\u00e9es ({cv}, {cx}...)
+  const v = DIF() ? Object.assign({}, cur.v, casesV()) : cur.v;
+  ctrl.q = { q, v, rows: cur.rows, rang: cur.rang || ctrl.serie + 1 }; ctrl.last = cur.id;
   const id = "q." + cur.id;
   renderHist();
   $("ctrlNum").textContent = tx("ctrl.num", { n: ctrl.q.rang }) + " / " + nq(ctrl.g) + (cur.rappel ? " \u00b7 " + tx("ctrl.rappel", { g: cur.g0 }) : "");
   $("ctrlDump").innerHTML = dumpRowsHTML(cur.rows);
-  $("ctrlQ").textContent = tx(id + ".q", cur.v);
+  $("ctrlQ").textContent = tx(id + ".q", v);
   const box = $("ctrlCh"); box.innerHTML = "";
   cur.order.forEach((k, i) => {
     const b = document.createElement("button"); b.dataset.k = k;
-    b.textContent = LETTRES[i] + ". " + tx(id + ".c" + k, cur.v);
+    b.textContent = LETTRES[i] + ". " + tx(id + ".c" + k, v);
     b.onclick = () => answerQ(k, b); box.appendChild(b);
   });
   $("ctrlFb").textContent = cur.retry ? tx("ctrl.encore") : ""; $("ctrlFb").className = "";
@@ -2892,6 +3342,13 @@ function openCtrl(n, test) {
   $("ctrlIntro").textContent = tx("g." + n + ".intro") + (test ? " " + tx("ctrl.test") : "");
   $("ctrlPass").textContent = tx("ctrl.passer"); $("ctrlPass").hidden = true;
   $("ctrlQuit").textContent = tx("ctrl.quitter");
+  // aide-mémoire : en Facile, les lettres en décimal ; à la gardienne 3, l'hexa des vrais fichiers, ouvert d'office
+  avecHexFacile = FAC() && n === 3;
+  const aide = $("ctrlAide");
+  aide.querySelector(".aideIn").innerHTML = aideHexHTML();
+  aide.querySelector("summary").textContent = !FAC() ? "Aide-mémoire : lire l'hexa et les lettres" : tx(avecHexFacile ? "aide.f.titre3" : "aide.f.titre");
+  if (avecHexFacile) aide.open = true;
+  avecHexFacile = false;
   $("ctrl").hidden = false;
   clearQ(); renderHist();
   $("ctrlWin").hidden = true; $("ctrlPass").disabled = false;
@@ -3075,6 +3532,7 @@ function renderBilan() {
   $("bilanProf").hidden = !profOk;
   $("bilanProf").textContent = "Lien à donner aux élèves à la fin : " + location.origin + location.pathname + location.search.replace(/[?&](prof|raz)\b[^&]*/g, "") + "#bilan  (ajoute le ?t= du suivi si besoin). Les textes modifiés ici ne changent que dans ce navigateur : exporte tes corrections depuis l'espace enseignant pour la classe.";
   const syn = store.get(synKey(), {}) || {};
+  const dp = document.createElement("p"); dp.textContent = tx("diff.info", { d: diffNom() }); body.appendChild(dp);
   for (const n of [1, 2, 3, 4]) {
     const h = document.createElement("h3"); h.textContent = "Gardienne " + n + " : " + tx("g." + n + ".nom"); body.appendChild(h);
     const pr = document.createElement("div"); pr.className = "pros";
@@ -3173,7 +3631,48 @@ MISSIONS.forEach((m, i) => {
   m.h.forEach((h, j) => { o["mis." + i + ".h" + j] = h; });
   txDef("Missions et indices (onglet Missions)", o);
 });
-window.dkoQ = { QUESTIONS, makeQ, tx, seqOf, nq, fixedQ, LETTRES, qOrder, qImp };
+// variantes Difficile : la grande sauvegarde, rangée autrement pour chaque élève ; le dragon s'écrit par un paquet magique
+txDef("Missions et indices, variantes Difficile", {
+  "mis.0.d@difficile": "Ta sauvegarde fait 64 octets, et tes cases ne sont pas celles de tes voisins. Trouve quels octets contiennent les vies, les munitions, la position X et la position Y. Écris-le dans « Mes notes ».",
+  "mis.0.h2@difficile": "Certains nombres dépassent 255 : ils prennent deux octets côte à côte. Valeur = 256 × premier octet + second octet. Et quatre groupes de 4 octets changent avec les monstres et les objets autour de toi.",
+  "mis.2.d@difficile": "Ses écailles arrêtent les balles. Seules les roquettes lui font mal. Et le dragon ne se contente pas d'un interrupteur : sa défaite s'écrit comme un paquet magique.",
+  "mis.2.h0@difficile": "Il faut d'abord le battre une fois. Trouve la case des roquettes en ramassant celle du couloir, puis donne-t'en assez : 10000 ÷ 250 = 40, qui s'écrit 28 en hexa.",
+  "mis.2.h1@difficile": "Sauvegarde juste avant et juste après ta victoire, puis compare : six cases passent à FF d'un coup.",
+  "mis.2.h2@difficile": "Juste après les six FF, deux octets se répètent quatre fois. Tu les as déjà vus ailleurs dans ta sauvegarde : c'est ta marque, tirée de ton prénom. Celle d'un voisin ne marche pas chez toi.",
+  "mis.6.h2@difficile": "Certaines cases valent toujours 00. Essaie 01 dans l'une d'elles, puis observe. Attention : un groupe de cases à 00 peut aussi être un emplacement de monstre vide.",
+  "mis.7.h1@difficile": "Somme de contrôle = (octet 00 + octet 01 + ... + octet 3E), puis on garde le reste de la division par 256."
+});
+// roquettes et munitions : plus d'aide en Facile (2 indices de plus) et en Moyen (1 de plus) ; rien de plus en Difficile
+txDef("Missions, aide en plus sur les roquettes et les munitions (Facile, Moyen)", {
+  "mis.2.h3@moyen": "Le sac tient 50 roquettes au plus, 32 en hexa. Avec 32, tu peux en rater 10.",
+  "mis.2.h1@facile": "Ramasse la roquette du couloir et compare deux sauvegardes : quelle case passe de 0 à 1 ?",
+  "mis.2.h3@facile": "Le sac tient 50 roquettes au plus. Écris 50 dans la case des roquettes : tu pourras en rater 10.",
+  "mis.2.h4@facile": "Charge ta sauvegarde, entre dans l'Antre du Dragon et tourne-toi vers lui. Touche C : une roquette à chaque appui.",
+  "mis.5.d@moyen": "Il frappe fort : 5 vies par rocher, 20 s'il t'écrase. Il a 400 points de vie et une balle fait 1 dégât. Les cœurs et les roquettes ne lui font rien. S'il ne te reste plus une balle, il reprend toutes ses forces.",
+  "mis.5.d@facile": "Il frappe fort : 5 vies par rocher, 20 s'il t'écrase. Il a 400 points de vie et une balle fait 1 dégât. Les cœurs et les roquettes ne lui font rien. S'il ne te reste plus une balle, il reprend toutes ses forces.",
+  "mis.5.h3@moyen": "Le titan lance ses rochers là où tu es : ne reste pas sur place. Bouge et saute pendant que tu tires.",
+  "mis.5.h3@facile": "Tes munitions sont rangées dans les cases 8 et 9. La case 8 compte les paquets de 256, la case 9 compte le reste (de 0 à 255).",
+  "mis.5.h4@facile": "Le titan lance ses rochers là où tu es : bouge et saute en tirant. Et prends beaucoup de vies : 255 dans la case 7."
+});
+txDef("Messages du jeu : roquettes et munitions (Facile, Moyen)", {
+  "dragon.entree@facile": "Tu as {n} roquettes. Le dragon a 10000 points de vie, une roquette lui en enlève 250 : il en faut 40. Ton sac en tient 50.",
+  "dragon.vide@moyen": "Plus de roquettes ! Le dragon a encore {hp} points de vie. Une roquette lui en enlève 250.",
+  "dragon.vide@facile": "Plus de roquettes ! Le dragon a encore {hp} points de vie : il t'aurait fallu {n} roquettes de plus. Change la case des roquettes (50 au plus) et recharge ta sauvegarde.",
+  "titan.moque@moyen": "HA HA HA ! {n} munitions ? Un octet tout seul en tient 255 au plus. Moi, j'ai 400 points de vie. (Les munitions ont deux octets : le premier compte les paquets de 256.)",
+  "titan.moque@facile": "HA HA HA ! {n} munitions ? Une case toute seule en tient 255 au plus. Moi, j'ai 400 points de vie. (Les munitions ont deux cases, la 8 et la 9 : la case 8 compte les paquets de 256.)",
+  "titan.regen@moyen": "Plus une balle ! Le titan reprend tous ses points de vie. Il en a 400 : écris tes munitions sur les deux octets, par exemple 02 00 = 512.",
+  "titan.regen@facile": "Plus une balle ! Le titan reprend tous ses points de vie. Il en a 400 : écris par exemple 2 dans la case 8 et 0 dans la case 9, cela fait 2 × 256 = 512 munitions."
+});
+// variantes Facile : les indices qui donnaient une valeur en hexa la donnent en décimal
+txDef("Missions et indices, variantes Facile (en décimal)", {
+  "mis.2.h2@facile": "10000 ÷ 250 = 40 roquettes. Écris 40 dans la case des roquettes. Un peu plus, c'est plus prudent : le sac en tient 50.",
+  "mis.3.h2@facile": "Une fois les deux cases de la carte trouvées, écris 12 pour X et 2 pour Y.",
+  "mis.5.h0@facile": "Une case ne peut pas dépasser 255. C'est le maximum de vies possible.",
+  "mis.5.h2@facile": "400 = 1 × 256 + 144 : écris 1 dans la première case des munitions et 144 dans la seconde. C'est tout juste : quelques balles ratent toujours. 2 et 0 (2 × 256 = 512), c'est plus sûr.",
+  "mis.6.h1@facile": "Une potion du Couloir Maudit modifie une case qui vaut 100 au début. Essaie plus petit, ou plus grand.",
+  "mis.7.h2@facile": "Le reste de la division par 256, par exemple : 1000 = 3 × 256 + 232, donc la dernière case vaut 232."
+});
+window.dkoQ = { QUESTIONS, makeQ, tx, seqOf, nq, fixedQ, LETTRES, qOrder, qImp, qcmClasse, essayer: (n) => openCtrl(n, true) };
 function applyMissionTx() { MISSIONS.forEach((m, i) => { m.t = tx("mis." + i + ".t"); m.d = tx("mis." + i + ".d"); m.h = m.h.map((_, j) => tx("mis." + i + ".h" + j)); }); }
 applyMissionTx();
 
@@ -3188,6 +3687,11 @@ const SV_MIS_ZONE = ["prairie", "couloir", "antre", "tresor", "ruines", "arene",
    le refasse avec toute la classe depuis le tableau (règle « Le QCM du jeu passe aussi au suivi », PEDAGOGIE.md).
    Les choix partent dans l'ordre du jeu : la librairie de suivi les mélange, le bon jamais à la même lettre. */
 function qcmClasse() {
+  // toujours le QCM du Moyen, quelle que soit la difficulté de cet élève (décision de l'enseignant)
+  const d0 = diff; diff = "moyen";
+  try { return qcmClasse0(); } finally { diff = d0; }
+}
+function qcmClasse0() {
   const l = [];
   for (let g = 1; g <= 4; g++) for (let i = 0; i < nq(g); i++) {
     const f = fixedQ(g, i), id = "q." + f.id;
@@ -3204,12 +3708,12 @@ function qcmClasse() {
   return l;
 }
 const SV = window.DlmSuivi ? DlmSuivi.suivi.connecter({
-  jeu: "donjon-des-octets", version: "v11",
+  jeu: "donjon-des-octets", version: "v22 " + diff,
   // dans l'ordre du parcours : chaque gardienne entre deux zones (ouvrir un niveau ouvre aussi ceux d'avant)
   niveaux: [{ id: "accueil", titre: "Écran titre" }, { id: "tuto", titre: "Tutoriel" }].concat(
     ["prairie", "g1", "couloir", "g2", "antre", "g3", "ruines", "g4", "arene", "tresor"].map((id) =>
       id[0] === "g" ? { id, titre: "Gardienne " + id[1] } : { id, titre: LEVELS[SV_ZONES.indexOf(id)].name })),
-  aides: MISSIONS.flatMap((m, i) => m.h.map((h, j) => ({ id: "m" + (i + 1) + "-" + (j + 1), niveau: SV_MIS_ZONE[i], palier: j + 1, texte: (m.t + " : " + h).slice(0, 300) }))),
+  aides: MISSIONS.flatMap((m, i) => m.h.flatMap((h, j) => h ? [{ id: "m" + (i + 1) + "-" + (j + 1), niveau: SV_MIS_ZONE[i], palier: j + 1, texte: (m.t + " : " + h).slice(0, 300) }] : [])),
   qcm: qcmClasse(),
   visa: false
 }) : null;
@@ -3272,7 +3776,7 @@ if (SV && SV.actif) {
   const killDragon0 = killDragon, killTitan0 = killTitan, win0 = win;
   killDragon = () => { killDragon0(); ev("reussite", { niveau: "antre", resume: "Dragon vaincu (roquettes : " + rockets + ")" }); };
   killTitan = () => { killTitan0(); ev("reussite", { niveau: "arene", resume: "Titan vaincu (munitions : " + ammo + ", vies : " + lives + ")" }); };
-  win = () => { win0(); ev("fin-partie", { niveau: "tresor", resume: "Victoire ! " + achText() + ", code visa " + (visaCode() || "?") }); };
+  win = () => { win0(); ev("fin-partie", { niveau: "tresor", resume: "Victoire en " + diffNom() + " ! " + achText() + ", code visa " + (visaCode() || "?") }); };
   // le prof ouvre une gardienne (élève bloqué) : elle compte comme passée
   SV.surDeblocage((id) => {
     const n = +String(id).replace(/^g/, "");
@@ -3295,7 +3799,7 @@ if (SV && SV.actif) {
     if (pos !== lastPos) { lastPos = pos; SV.position(etape ? { niveau, etape } : { niveau }); }
     if (state === "title" && !ctrl.open) return;
     const v = { titre: (tuto.on ? "Tutoriel, " + etape : (curLevel ? curLevel.name : "Écran titre")).slice(0, 80),
-      resume: (heroName || "?") + " · vies " + lives + " · munitions " + ammo + " · roquettes " + rockets + " · pièces " + coins +
+      resume: (heroName || "?") + " · " + diffNom() + " · vies " + lives + " · munitions " + ammo + " · roquettes " + rockets + " · pièces " + coins +
         " · " + achText() + " · prise en main " + skillCount() + "/5 · gardiennes " + ctrlDone.filter(Boolean).length + "/4" };
     if (ctrl.open && ctrl.q) {
       const bs = Array.from($("ctrlCh").querySelectorAll("button"));
@@ -3307,6 +3811,7 @@ if (SV && SV.actif) {
   }, 1500);
 }
 
-window.dkoDebug = () => ({ titan, dragon, p, lives, ammo, state, bullets: pbul.length, loves: enemies.filter((e) => e.hp > 0 && e.love).length });
+window.dkoDebug = () => ({ titan, dragon, p, lives, ammo, state, bullets: pbul.length, loves: enemies.filter((e) => e.hp > 0 && e.love).length,
+  diff, flags, msg, moqueur, cases: DIF() ? disposition(pname) : CASE_M, encode, enemies, pickups });
 })();
 </script>
