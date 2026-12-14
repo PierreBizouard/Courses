@@ -2496,6 +2496,15 @@ $("bFiches").onclick = () => {
   b.onclick = () => { $("mFiche").hidden = true; b.textContent = t0; cv.focus(); };
 };
 document.querySelectorAll("#mFiche [data-fiche]").forEach((a) => a.addEventListener("click", () => ficheOuverte(a.dataset.fiche)));
+// fiches des séances 1 et 2 : celles de la difficulté choisie (Moyen sans suffixe, sinon _facile ou _difficile)
+function majFiches() {
+  const suf = diff === "moyen" ? "" : "_" + diff;
+  document.querySelectorAll('a[href*="Donjon_des_Octets_seance"]').forEach((a) => {
+    a.setAttribute("href", a.getAttribute("href").replace(/seance([12])(_facile|_difficile)?/, "seance$1" + suf));
+    if (a.dataset.fiche) a.dataset.fiche = a.dataset.fiche.replace(/seance([12])(_facile|_difficile)?/, "seance$1" + suf);
+  });
+}
+majFiches();
 function startGame() { if (askName()) needFiche(() => { newGame(); cv.focus(); }); }
 $("pname").value = pname;
 /* Choix de la difficulté : trois boutons sous le prénom. Il vaut pour la prochaine partie ; les gardiennes passées restent passées. */
@@ -2507,7 +2516,7 @@ function renderDiffs() {
     r.type = "radio"; r.name = "diff"; r.value = d; r.checked = d === diff;
     r.onchange = () => {
       if (!r.checked || d === diff) return;
-      diff = d; store.set("dko-difficulte", diff); applyMissionTx(); aideRender();
+      diff = d; store.set("dko-difficulte", diff); applyMissionTx(); aideRender(); majFiches();
       toast(tx("diff.change", { d: diffNom() }));
     };
     b.textContent = tx("diff." + d); s.textContent = tx("diff." + d + ".aide");
@@ -3652,7 +3661,9 @@ txDef("Missions, aide en plus sur les roquettes et les munitions (Facile, Moyen)
   "mis.5.d@facile": "Il frappe fort : 5 vies par rocher, 20 s'il t'écrase. Il a 400 points de vie et une balle fait 1 dégât. Les cœurs et les roquettes ne lui font rien. S'il ne te reste plus une balle, il reprend toutes ses forces.",
   "mis.5.h3@moyen": "Le titan lance ses rochers là où tu es : ne reste pas sur place. Bouge et saute pendant que tu tires.",
   "mis.5.h3@facile": "Tes munitions sont rangées dans les cases 8 et 9. La case 8 compte les paquets de 256, la case 9 compte le reste (de 0 à 255).",
-  "mis.5.h4@facile": "Le titan lance ses rochers là où tu es : bouge et saute en tirant. Et prends beaucoup de vies : 255 dans la case 7."
+  "mis.4.h2@facile": "Remets les deux cases du sort à 0 (l'arme peut aussi valoir 2 si tu avais l'épée). Le bit de Cupidon dans les drapeaux dit seulement qu'il est déjà passé.",
+  "mis.7.h1@facile": "Somme de contrôle = (case 0 + case 1 + ... + case 30), puis on garde le reste de la division par 256.",
+  "mis.5.h4@facile":"Le titan lance ses rochers là où tu es : bouge et saute en tirant. Et prends beaucoup de vies : 255 dans la case 7."
 });
 txDef("Messages du jeu : roquettes et munitions (Facile, Moyen)", {
   "dragon.entree@facile": "Tu as {n} roquettes. Le dragon a 10000 points de vie, une roquette lui en enlève 250 : il en faut 40. Ton sac en tient 50.",
