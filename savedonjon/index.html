@@ -653,9 +653,15 @@ const COSTUMES = ["un aventurier", "un chat", "un cochon", "un chien", "une bana
 const cv = document.getElementById("game");
 let ctx = cv.getContext("2d"); // "let" : on dessine parfois sur un calque (effet arc-en-ciel)
 const $ = (id) => document.getElementById(id);
-/* Adresse : ?raz efface la progression de ce navigateur (Chromebook partagé), ?prof ouvre les quatre arches (démonstration). */
+/* Adresse : ?raz efface la progression de ce navigateur (Chromebook partagé), ?prof ouvre les quatre arches (démonstration).
+   ?prof ne vaut qu'en mode prof (décision de l'enseignant, 15 décembre) : mot de passe déjà donné dans cet onglet (#prof),
+   ou machine de l'enseignant (localhost, 127.0.0.1, fichier ouvert). Sur le jeu publié sans mot de passe, il ne fait rien :
+   le but du jeu est de changer de niveau par la sauvegarde, pas par l'adresse. */
 const URLQ = new URLSearchParams(location.search);
-const PROF_URL = URLQ.has("prof");
+const PROF_LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+let PROF_PASSE = false;
+try { PROF_PASSE = sessionStorage.getItem("dko-prof") === "1"; } catch (e) { /* stockage bloqué */ }
+const PROF_URL = URLQ.has("prof") && (PROF_PASSE || PROF_LOCAL);
 if (URLQ.has("raz")) {
   try { Object.keys(localStorage).filter((k) => k.startsWith("dko")).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* stockage bloqué */ }
   URLQ.delete("raz");
@@ -2077,9 +2083,11 @@ function hud(z) {
 
 /* ================= Boucle ================= */
 let last = performance.now();
+let pauseDirecte = false; // adresse directe avec &pause : l'image reste arrêtée jusqu'à la première touche ou au premier clic
 function frame(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  update(dt); draw();
+  if (!pauseDirecte) update(dt);
+  draw();
   requestAnimationFrame(frame);
 }
 flags = 0; lives = 5; ammo = 20; rockets = 0; coins = 0; playTime = 0; deaths = 0;
@@ -3410,14 +3418,18 @@ $("bAsText").onclick = () => {
 
 /* ================= Espace enseignant : mot de passe, questions et textes corrigeables ================= */
 const PROF_PW = 3201755081;
-let profOk = false;
-try { profOk = sessionStorage.getItem("dko-prof") === "1"; } catch (e) {}
+let profOk = PROF_PASSE;
 function profGate() {
   $("profLock").hidden = profOk; $("profMain").hidden = !profOk;
   if (profOk) { renderProfQ(); renderProfTx(); } else setTimeout(() => $("profPw").focus(), 50);
 }
 $("profPwGo").onclick = () => {
-  if (h32("dko-prof|" + $("profPw").value.trim().toLowerCase()) === PROF_PW) { profOk = true; try { sessionStorage.setItem("dko-prof", "1"); } catch (e) {} profGate(); }
+  if (h32("dko-prof|" + $("profPw").value.trim().toLowerCase()) === PROF_PW) {
+    profOk = true; try { sessionStorage.setItem("dko-prof", "1"); } catch (e) {}
+    // ?prof dans l'adresse attendait le mot de passe : on recharge pour ouvrir les arches (et l'adresse directe)
+    if (URLQ.has("prof") && !PROF_URL) { location.reload(); return; }
+    profGate();
+  }
   else $("profPwMsg").textContent = "Mot de passe incorrect.";
 };
 $("profPw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("profPwGo").click(); });
@@ -3718,18 +3730,22 @@ function qcmClasse0() {
   }
   return l;
 }
-const SV = window.DlmSuivi ? DlmSuivi.suivi.connecter({
+// jamais en mode prof (.claude/rules/suivi.md) : ?prof ouvre les arches, l'enseignant n'est pas un élève de la salle
+const SV = window.DlmSuivi && !PROF_URL ? DlmSuivi.suivi.connecter({
   jeu: "donjon-des-octets", version: "v22 " + diff,
   // dans l'ordre du parcours : chaque gardienne entre deux zones (ouvrir un niveau ouvre aussi ceux d'avant)
   niveaux: [{ id: "accueil", titre: "Écran titre" }, { id: "tuto", titre: "Tutoriel" }].concat(
     ["prairie", "g1", "couloir", "g2", "antre", "g3", "ruines", "g4", "arene", "tresor"].map((id) =>
       id[0] === "g" ? { id, titre: "Gardienne " + id[1] } : { id, titre: LEVELS[SV_ZONES.indexOf(id)].name })),
-  aides: MISSIONS.flatMap((m, i) => m.h.flatMap((h, j) => h ? [{ id: "m" + (i + 1) + "-" + (j + 1), niveau: SV_MIS_ZONE[i], palier: j + 1, texte: (m.t + " : " + h).slice(0, 300) }] : [])),
+  // le protocole ne connaît que les paliers 1 à 3 : un palier 4 fait refuser tout le bonjour, et l'élève n'apparaît
+  // jamais au tableau (missions 3 et 6, quatrième indice depuis la v22). Le 4e indice reste au palier 3.
+  aides: MISSIONS.flatMap((m, i) => m.h.flatMap((h, j) => h ? [{ id: "m" + (i + 1) + "-" + (j + 1), niveau: SV_MIS_ZONE[i], palier: Math.min(j + 1, 3), texte: (m.t + " : " + h).slice(0, 300) }] : [])),
   qcm: qcmClasse(),
   visa: false
 }) : null;
 if (SV && SV.actif) {
-  const ev = (nom, d) => SV.evenement(nom, d);
+  // le tableau n'affiche pas une phrase de plus de 300 caractères (LIMITES.message du protocole) : on la coupe
+  const ev = (nom, d) => SV.evenement(nom, d && typeof d.resume === "string" ? { ...d, resume: d.resume.slice(0, 300) } : d);
   const hex = (b) => Array.from(b || [], (v) => v.toString(16).toUpperCase().padStart(2, "0")).join(" ");
   const zone = () => (curLevel ? SV_ZONES[LEVELS.indexOf(curLevel)] : "prairie") || "prairie";
   // le prénom tapé pour le suivi remplit celui du jeu, s'il est vide
@@ -3820,6 +3836,49 @@ if (SV && SV.actif) {
     const s = JSON.stringify(v);
     if (s !== lastVue && typeof SV.vue === "function") { lastVue = s; SV.vue(v); }
   }, 1500);
+}
+
+/* ================= Adresse directe commune (docs/SUIVI-REPRISE.md, section 2) =================
+   ?prof&niveau=<zone>&pause ouvre une zone sans écran titre (captures, reprise). Zones : prairie, couloir, antre,
+   ruines, arene, tresor (les mêmes noms qu'au suivi). &etape est ignoré : une zone n'a pas d'étapes.
+   Le jeu est publié pour les élèves et son but est de changer de niveau en modifiant la sauvegarde : l'adresse ne
+   vaut qu'avec le mot de passe du mode prof déjà donné dans cet onglet (#prof), ou sur la machine de l'enseignant
+   (localhost, 127.0.0.1, fichier ouvert). Sinon elle ne fait rien. Jamais la carte du royaume. */
+// Recopie de lireAdresseDirecte (packages/core/src/adresse.ts) : ce fichier ne peut rien importer. Garder les deux pareils.
+function lireAdresseDirecte(recherche, profOuvert) {
+  const p = new URLSearchParams(recherche.startsWith("?") ? recherche.slice(1) : recherche);
+  if (!p.has("prof") || !profOuvert) return null;
+  const niveau = p.get("niveau");
+  const reprise = p.get("reprise");
+  if (niveau !== null && !/^[A-Za-z0-9._-]{1,40}$/.test(niveau)) return null;
+  if (reprise !== null && !/^[A-Za-z0-9_-]{1,8000}$/.test(reprise)) return null;
+  if (niveau === null && reprise === null) return null;
+  const e = p.get("etape");
+  const etape = e !== null && /^[1-9]\d{0,3}$/.test(e) ? Number(e) : null;
+  return { niveau, etape, pause: p.has("pause"), reprise };
+}
+{
+  const directe = lireAdresseDirecte(location.search, PROF_PASSE || PROF_LOCAL);
+  const i = directe && directe.niveau ? SV_ZONES.indexOf(directe.niveau) : -1;
+  if (i >= 0) {
+    const lv = LEVELS[i];
+    // une partie neuve (comme newGame), sans sauvegarde automatique ni fiche, posée au bord gauche de la zone
+    flags = 0; lives = 5; ammo = 20; rockets = 0; coins = 0; playTime = 0; deaths = 0;
+    costume = 0; size = 100; weapon = 0; perfume = 0; moon = 0; disco = 0; kitano = 0; owner = nameTag(pname); heroName = asciiName(pname);
+    build();
+    const x = lv.x0 + 2; let y = 12, garde = 0;
+    while (y > 0 && SOLID.has(gt(x, y)) && garde++ < 20) y--;
+    newPlayer(x, y);
+    camX = clamp(p.x - VW / 2, 0, W * T - VW);
+    setState("play");
+    if (directe.pause) {
+      pauseDirecte = true;
+      const reprendre = () => { pauseDirecte = false; removeEventListener("keydown", reprendre, true); removeEventListener("pointerdown", reprendre, true); };
+      addEventListener("keydown", reprendre, true); addEventListener("pointerdown", reprendre, true);
+    }
+    // la scène est prête quand la première image de la zone est dessinée
+    requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.dataset.pret = "1"; }));
+  }
 }
 
 window.dkoDebug = () => ({ titan, dragon, p, lives, ammo, state, bullets: pbul.length, loves: enemies.filter((e) => e.hp > 0 && e.love).length,
