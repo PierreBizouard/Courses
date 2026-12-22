@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La salle des machines : Python</title>
+  <!-- Ouvre la mémoire partagée sur GitHub Pages (input() dans la console, « Arrêter ») : doit venir en premier. -->
+  <script src="./coi-serviceworker.js"></script>
+  <script type="module" crossorigin src="./assets/index-CjiFCD7x.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BJ7h3d8a.css">
+</head>
+<body>
+  <header class="barre">
+    <h1>La salle des machines</h1>
+    <label class="projet">Projet
+      <select id="projets" aria-label="Choisir un projet"></select>
+    </label>
+    <button type="button" id="nouveau" title="Nouveau projet">Nouveau</button>
+    <details class="menu">
+      <summary>Fichier</summary>
+      <div class="menu-liste">
+        <button type="button" id="renommer">Renommer le projet</button>
+        <button type="button" id="ouvrir">Ouvrir un projet (.zip, .py)</button>
+        <button type="button" id="telecharger">Télécharger le projet (.zip)</button>
+        <button type="button" id="ajouter">Ajouter un fichier (image, texte)</button>
+        <button type="button" id="supprimer">Supprimer ce projet</button>
+      </div>
+    </details>
+    <button type="button" id="bouton-historique" title="Les versions de ton programme, et leurs différences">Historique</button>
+    <label class="exercice">Exercice
+      <select id="exercices" aria-label="Choisir un exercice"></select>
+    </label>
+    <span class="espace"></span>
+    <button type="button" id="lancer" class="principal" title="Lancer le programme (Ctrl+Entrée)" disabled>▶ Lancer</button>
+    <button type="button" id="arreter" title="Arrêter le programme" disabled>■ Arrêter</button>
+    <button type="button" id="bouton-ia" aria-expanded="false" aria-controls="ia">Assistant</button>
+    <input type="file" id="fichier-ouvrir" accept=".zip,.py" hidden>
+    <input type="file" id="fichier-ajouter" multiple hidden>
+  </header>
+  <main class="salle">
+    <section class="cote-code" aria-label="Code">
+      <nav id="onglets" class="onglets" aria-label="Fichiers du projet"></nav>
+      <div id="editeur" class="editeur"></div>
+    </section>
+    <section class="cote-sortie" aria-label="Sortie">
+      <div class="titre-zone">Console <span id="etat-python" class="etat-python">Chargement de Python...</span>
+        <label class="choix-aide">Aide aux erreurs
+          <select id="choix-aide">
+            <option value="aide_erreurs">du cours</option>
+            <option value="friendly">friendly-traceback</option>
+            <option value="aucune">aucune</option>
+          </select></label>
+        <button type="button" id="vider" class="petit">Effacer</button></div>
+      <div id="console"></div>
+      <div id="exercice" class="exercice-zone" hidden>
+        <div class="titre-zone"><span id="exercice-titre"></span> <span id="exercice-graine" class="graine"></span></div>
+        <div id="exercice-consigne" class="consigne"></div>
+        <div class="exercice-actions">
+          <button type="button" id="verifier" class="principal" disabled>Vérifier</button>
+          <button type="button" id="autre" class="petit" title="Un autre énoncé du même exercice">Un autre énoncé</button>
+          <span id="exercice-bilan" class="bilan" aria-live="polite"></span>
+        </div>
+        <ul id="exercice-tests" class="tests"></ul>
+      </div>
+    </section>
+    <aside id="ia" class="ia" hidden aria-label="Assistant">
+      <div class="titre-zone">Assistant <button type="button" id="ia-fermer" class="petit" aria-label="Fermer l'assistant">×</button></div>
+      <div id="ia-fil" class="ia-fil"></div>
+      <form id="ia-form" class="ia-form">
+        <textarea id="ia-question" rows="3" placeholder="Pose ta question sur ton programme ou ton erreur"></textarea>
+        <button type="submit" id="ia-envoyer">Demander</button>
+      </form>
+    </aside>
+  </main>
+  <dialog id="historique" class="historique" aria-label="Historique des versions">
+    <div class="titre-zone">Historique <button type="button" data-h="fermer" class="petit">Fermer</button></div>
+    <div class="historique-corps">
+      <ol data-h="liste" class="historique-liste"></ol>
+      <div class="historique-diff">
+        <div class="historique-choix">
+          <label>Avant <select data-h="avant"></select></label>
+          <label>Après <select data-h="apres"></select></label>
+          <label>Fichier <select data-h="fichier"></select></label>
+          <span data-h="bilan" aria-live="polite"></span>
+          <button type="button" data-h="revenir" class="principal">Revenir à cette version</button>
+        </div>
+        <div class="historique-table"><table><tbody data-h="diff"></tbody></table></div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
