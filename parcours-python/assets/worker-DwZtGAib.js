@@ -1,4 +1,4 @@
-var v=`# -*- coding: utf-8 -*-
+var w=`# -*- coding: utf-8 -*-
 """
 aide_erreurs : des explications détaillées, en français, des erreurs Python.
 
@@ -135,16 +135,30 @@ def activer_programme(*fichiers):
     _ETAT["affichage"] = "riche"
 
 
-def explication(erreur, tb=None):
-    """L'encadré d'une erreur : {"html", "texte", "type", "titre"}, ou None si l'analyse échoue."""
+def explication(erreur, tb=None, secours=None):
+    """L'encadré d'une erreur : {"html", "texte", "type", "titre", "generique", "code"}, ou None si l'analyse échoue.
+    « generique » : l'aide ne connaît pas cette erreur, l'encadré ne dit que des généralités. L'appelant peut alors
+    redemander l'encadré avec l'explication d'un autre outil : secours = {"pourquoi": [...], "faire": [...]}.
+    Une erreur qui porte un attribut « conseil » s'explique elle-même : son message, puis ce conseil."""
     if tb is None:
         tb = getattr(erreur, "__traceback__", None)
     try:
         a = _analyser(erreur, tb)
-        _ETAT["nb"] += 1
+        code = ((a["lieu"] or {}).get("code") or "").strip()
+        conseil = getattr(erreur, "conseil", None)
+        if conseil:
+            a.update(faire=[conseil], pourquoi=[], bibliotheque=None, _generique=False)
+        elif code.startswith("raise"):
+            a["_generique"] = False  # l'élève lève lui-même cette erreur : il n'y a rien à lui apprendre
+        if secours:
+            a["pourquoi"] = secours["pourquoi"]
+            a["faire"] = _uniques(secours["faire"] + a["faire"])
+        else:
+            _ETAT["nb"] += 1
         a["methode"] = _ETAT["nb"] <= _ETAT["methode"]
         _memoriser(erreur, a)
-        return {"html": _vers_html(a), "texte": _vers_texte(a), "type": a["type"], "titre": a["titre"]}
+        return {"html": _vers_html(a), "texte": _vers_texte(a), "type": a["type"], "titre": a["titre"],
+                "generique": a["_generique"], "code": code}
     except Exception:
         return None
 
@@ -351,6 +365,7 @@ class _Contexte(object):
         self.traduction = None
         self.sans_suggestion = False
         self.variables_forcees = []
+        self.generique = False  # vrai si aucune explication propre à cette erreur n'a été trouvée
 
     # recherche de valeurs dans le programme
     def trouver(self, nom):
@@ -428,6 +443,7 @@ def _analyser(exc, tb):
         "variables": _variables_a_montrer(c),
         "indice": c.indice,
         "_fichier": c.fichier,
+        "_generique": c.generique,
     }
     return a
 
@@ -1522,6 +1538,7 @@ def _h_type(c):
                           "correspond pas à une image." % m.group(1))
         c.faire.append("Vérifier la forme du tableau avec \`print(tableau.shape)\`.")
         return
+    c.generique = True
     c.faire.append("Afficher le type des valeurs utilisées dans la ligne avec "
                    "\`print(type(...))\`, puis convertir celle qui ne convient pas.")
 
@@ -1707,6 +1724,7 @@ def _h_valeur(c):
         c.faire.append("Mettre les deux images à la même taille et au même mode : "
                        "\`.resize(...)\` et \`.convert(\\"RGB\\")\`.")
         return
+    c.generique = True
     c.pourquoi.append(
         "La fonction a reçu une valeur du bon type, mais qui ne convient pas : en dehors des "
         "valeurs permises, de mauvaise forme ou de mauvaise taille.")
@@ -2177,6 +2195,7 @@ def _h_systeme(c):
         c.faire.append("Convertir avant d'enregistrer : \`image_pil.convert(\\"RGB\\").save(...)\`, "
                        "ou enregistrer en PNG.")
         return
+    c.generique = True
     c.faire.append("Vérifier le nom, l'emplacement et le format du fichier.")
 
 
@@ -2196,6 +2215,7 @@ def _h_opencv(c):
         c.faire.append("Convertir les cartes : \`map_x.astype(np.float32)\`, et vérifier leur "
                        "forme.")
         return
+    c.generique = True
     c.pourquoi.append(
         "OpenCV vérifie le type et la forme des tableaux qu'on lui donne. Il attend en "
         "général des images de type \`uint8\` (entiers de 0 à 255) ou \`float32\`, de forme "
@@ -2205,6 +2225,7 @@ def _h_opencv(c):
 
 
 def _h_generique(c):
+    c.generique = True
     nom_base = None
     for k in type(c.exc).__mro__[1:]:
         if k.__name__ in ("ValueError", "TypeError", "LookupError", "ArithmeticError",
@@ -2423,11 +2444,12 @@ def _vers_texte(a):
         t.append(textwrap.fill(_METHODE, width=88))
     t.append("=" * 88)
     return "\\n".join(t)
-`,y=`# Les aides à l'écriture de la salle des machines, appelées par l'éditeur pendant que l'élève tape :
+`,E=`# Les aides à l'écriture de la salle des machines, appelées par l'éditeur pendant que l'élève tape :
 # - analyser(source) : le linter (erreurs de syntaxe, noms définis nulle part, pièges de débutant), en français ;
 # - completer(source, avant) : la complétion après un point (« Image. », « cv2. », « img. ») ;
 # - documenter(source, nom) : la signature, la documentation et la fiche en français d'un nom.
-# Sans dépendance (hypothèse du 22 décembre 2026, CADRAGE.md Q8) : compile(), le module ast, dir() et inspect.
+# pyflakes complète le linter et jedi la complétion quand le worker a pu les charger (accord du 23 décembre 2026) ; sans
+# eux, tout marche encore avec compile(), le module ast, dir() et inspect.
 
 import ast
 import builtins
@@ -2497,6 +2519,68 @@ def _noms_definis(arbre):
     return noms, etoile
 
 
+def _en_francais(m, connus):
+    """(gravité, message en français, mot à souligner) d'un message de pyflakes ; None : on n'en dit rien."""
+    genre, args = type(m).__name__, m.message_args
+    nom = str(args[0]) if args else ""
+    court = nom.split(" as ")[-1].split(".")[0]
+    if genre == "UnusedImport":
+        return "info", f"« {nom} » est importé mais jamais utilisé", court
+    if genre == "UnusedVariable":
+        return "info", f"La variable « {nom} » reçoit une valeur, mais n'est jamais utilisée ensuite", nom
+    if genre == "UndefinedName":
+        idee = difflib.get_close_matches(nom, sorted(connus - {nom}), n=1, cutoff=0.65)
+        return "warning", (f"« {nom} » n'existe pas à cet endroit : une variable créée dans une fonction n'existe que "
+                           f"dans cette fonction" + (f". Ou bien « {idee[0]} » ?" if idee else "")), nom
+    if genre == "UndefinedLocal":
+        return "warning", (f"« {nom} » est utilisée avant d'avoir une valeur dans cette fonction (elle y est modifiée "
+                           f"plus bas : Python la croit locale)"), nom
+    if genre == "RedefinedWhileUnused":
+        return "warning", f"« {nom} » est définie une deuxième fois : la première (ligne {args[1]}) ne sert à rien", nom
+    if genre == "ImportShadowedByLoopVar":
+        return "warning", f"La boucle remplace le module « {nom} » par une valeur : choisir un autre nom", nom
+    if genre == "FStringMissingPlaceholders":
+        return "info", "Ce f-string ne contient aucune accolade { } : le f ne sert à rien", ""
+    if genre == "IsLiteral":
+        return "warning", "Pour comparer des valeurs, écrire == (et non is)", ""
+    if genre == "ReturnOutsideFunction":
+        return "error", "return ne s'utilise que dans une fonction (def)", "return"
+    if genre in ("ContinueOutsideLoop", "BreakOutsideLoop"):
+        return "error", "break et continue ne s'utilisent que dans une boucle", ""
+    if genre == "MultiValueRepeatedKeyLiteral":
+        return "warning", f"La clé {nom} est écrite deux fois dans ce dictionnaire : seule la dernière compte", ""
+    if genre in ("IfTuple", "AssertTuple"):
+        return "warning", "Cette condition est toujours vraie : la virgule en fait un groupe de valeurs", ""
+    return None
+
+
+def _de_pyflakes(arbre, source, deja, connus, etoile):
+    if "pyflakes" not in sys.modules:
+        return []
+    try:
+        from pyflakes.checker import Checker
+        messages = Checker(arbre, filename="main.py", builtins=FOURNIS).messages
+    except Exception:
+        return []
+    lignes, res = source.split("\\n"), []
+    # « utilisée avant d'avoir une valeur » dit déjà tout : pas en plus « jamais utilisée »
+    trop_tot = {m.message_args[0] for m in messages if type(m).__name__ == "UndefinedLocal"}
+    messages = [m for m in messages if not (type(m).__name__ == "UnusedVariable" and m.message_args[0] in trop_tot)]
+    for m in sorted(messages, key=lambda m: (m.lineno, m.col)):
+        fr = None if m.lineno in deja or (etoile and type(m).__name__ == "UndefinedName") else _en_francais(m, connus)
+        if not fr or not 0 < m.lineno <= len(lignes):
+            continue
+        gravite, message, mot = fr
+        texte = lignes[m.lineno - 1]
+        col = len(texte.encode("utf-8")[:m.col].decode("utf-8", "ignore"))
+        trouve = re.search(rf"(?<!\\w){re.escape(mot)}(?!\\w)", texte[col:]) if mot else None
+        if trouve:
+            res.append(_diag(m.lineno, col + trouve.start(), m.lineno, col + trouve.end(), gravite, message))
+        else:
+            res.append(_diag(m.lineno, col, m.lineno, len(texte.rstrip()), gravite, message))
+    return res
+
+
 def _appels(arbre):
     return {n.func.id for n in ast.walk(arbre) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
 
@@ -2551,6 +2635,7 @@ def analyser(source, exercice=False):
             diags.append(_diag(*_colonnes(source, n), "warning",
                                "Cette comparaison (==) ne change rien : pour ranger une valeur dans une variable, "
                                "un seul signe ="))
+    diags += _de_pyflakes(arbre, source, {d["ligne"] for d in diags}, connus, etoile)
     # une fonction définie mais jamais appelée (gag G41 de Pyperasse)
     appelees = _appels(arbre) | {n.attr for n in ast.walk(arbre) if isinstance(n, ast.Attribute)}
     utilisees = {n.id for n in ast.walk(arbre) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
@@ -2586,7 +2671,30 @@ def _imports(source):
     return res
 
 
-def _resoudre(source, chemin):
+_IMAGE, _TABLEAU = ("PIL.Image", "Image"), ("numpy", "ndarray")
+# Ce que rendent les fonctions du parcours : jedi ne sait pas le deviner pour Pillow et OpenCV (essayé avec jedi 0.19.2).
+RENVOIE = {
+    **{f"PIL.Image.{f}": _IMAGE for f in ("open", "new", "fromarray", "Image.convert", "Image.resize", "Image.crop",
+                                          "Image.rotate", "Image.copy")},
+    "image_en_ligne": _IMAGE,
+    **{f"cv2.{f}": _TABLEAU for f in ("imread", "cvtColor", "resize", "GaussianBlur", "Canny")},
+}
+
+
+def _deviner(source, nom, profondeur=0):
+    """La classe d'une variable pas encore calculée, d'après sa dernière affectation (img = Image.open(...))."""
+    appels = re.findall(rf"^[ \\t]*{re.escape(nom)}[ \\t]*=[ \\t]*([A-Za-z_][\\w.]*)\\(", source, re.M)
+    if not appels or profondeur > 5:
+        return None
+    ok, fonction = _resoudre(source, appels[-1], profondeur + 1)
+    cible = RENVOIE.get(appels[-1]) or (RENVOIE.get(_qualifie(fonction, appels[-1], source)) if ok else None)
+    try:
+        return getattr(importlib.import_module(cible[0]), cible[1]) if cible else None
+    except Exception:
+        return None
+
+
+def _resoudre(source, chemin, profondeur=0):
     """L'objet désigné par « a.b.c », cherché dans les variables du dernier lancement puis dans les imports."""
     parties = chemin.split(".")
     tete = parties[0]
@@ -2608,6 +2716,9 @@ def _resoudre(source, chemin):
                     trouve = False
         elif hasattr(builtins, tete):
             trouve, obj = True, getattr(builtins, tete)
+        else:
+            obj = _deviner(source, tete, profondeur)
+            trouve = obj is not None
     if not trouve:
         return False, None
     for p in parties[1:]:
@@ -2661,22 +2772,59 @@ def _fiche(obj, chemin, source):
         return fiche
     parent, attribut = chemin.rsplit(".", 1)
     ok, p = _resoudre(source, parent)
-    for classe in (type(p).__mro__ if ok else ()):
+    for classe in ((p if inspect.isclass(p) else type(p)).__mro__ if ok else ()):
         fiche = FICHES.get(f"{classe.__module__}.{classe.__qualname__}.{attribut}")
         if fiche:
             return fiche
     return None
 
 
-def completer(source, avant):
-    """Propositions après un point, pour la fin de « avant » (le texte de la ligne jusqu'au curseur)."""
+def _jedi(source):
+    """L'analyse de jedi : les variables pas encore calculées et les fonctions de l'élève. None s'il n'est pas chargé."""
+    if "jedi" not in sys.modules:
+        return None
+    import jedi  # InterpreterEnvironment : les modules de ce Python-ci, sans lancer un autre processus
+    return jedi.Script(source, path="main.py", environment=jedi.InterpreterEnvironment())
+
+
+def _completer_jedi(source, position):
+    try:
+        s = _jedi(source)
+        if s is None or not position:
+            return None
+        noms = [c for c in s.complete(*position) if not c.name.startswith("_")]
+        genres = {"module": "namespace", "class": "class", "function": "function", "instance": "variable"}
+        return {"options": [{"label": c.name, "type": genres.get(c.type, "variable"), "detail": "", "fiche": False}
+                            for c in noms[:300]], "tronque": len(noms) > 300}
+    except Exception:
+        return None
+
+
+def _documenter_jedi(source, position):
+    try:
+        s = _jedi(source)
+        noms = s.help(*position) if s and position else []
+        if not noms or noms[0].type in ("keyword", "statement", "param"):
+            return None
+        n = noms[0]
+        signatures = n.get_signatures()
+        qualifie = n.full_name or n.name
+        return {"nom": n.name, "signature": signatures[0].to_string() if signatures else "",
+                "doc": n.docstring(raw=True)[:1500], "fiche": FICHES.get(qualifie) or FICHES.get(n.name)}
+    except Exception:
+        return None
+
+
+def completer(source, avant, position=None):
+    """Propositions après un point, pour la fin de « avant » (le texte de la ligne jusqu'au curseur).
+    « position » : (ligne, colonne) du curseur, pour jedi quand le nom n'a pas encore de valeur."""
     vide = {"options": []}
     m = re.search(r"([A-Za-z_][\\w.]*)\\.(\\w*)$", avant)
     if not m:
         return json.dumps(vide)  # un nom seul : l'éditeur le propose déjà (mots-clés, fonctions, noms du programme)
     ok, obj = _resoudre(source, m.group(1))
     if not ok:
-        return json.dumps(vide)
+        return json.dumps(_completer_jedi(source, position) or vide)
     prefixe, options = m.group(2), []
     for nom in dir(obj):
         if not nom.startswith(prefixe) or (nom.startswith("_") and not prefixe.startswith("_")):
@@ -2694,13 +2842,13 @@ def completer(source, avant):
     return json.dumps({"options": options[:300], "tronque": len(options) > 300})
 
 
-def documenter(source, chemin):
+def documenter(source, chemin, position=None):
     """La signature, la documentation (début) et la fiche en français d'un nom : JSON, ou "null"."""
     if keyword.iskeyword(chemin.split(".")[0]):
         return "null"
     ok, obj = _resoudre(source, chemin)
     if not ok:
-        return "null"
+        return json.dumps(_documenter_jedi(source, position))
     fiche = _fiche(obj, chemin, source)
     doc = inspect.getdoc(obj) or ""
     if not (callable(obj) or inspect.ismodule(obj)):
@@ -2711,7 +2859,7 @@ def documenter(source, chemin):
         "doc": doc[:1500],
         "fiche": fiche,
     })
-`,x=`# Fiches en français des fonctions du parcours, montrées au survol avant la documentation d'origine (en anglais).
+`,j=`# Fiches en français des fonctions du parcours, montrées au survol avant la documentation d'origine (en anglais).
 # Clé : le nom complet (PIL.Image.open, cv2.cvtColor) ou le nom seul (montrer, print). À relire par l'enseignant.
 
 
@@ -2802,7 +2950,7 @@ FICHES = {
                      "cv2.circle(image, (50, 50), 20, (0, 255, 0), 2)", img="le tableau", center="le centre, (x, y)",
                      radius="le rayon en pixels", color="(bleu, vert, rouge)", thickness="épaisseur ; -1 pour un disque plein"),
 }
-`,q=`# Le côté Python de la salle des machines : lancer main.py, montrer les images et les graphiques, expliquer les
+`,N=`# Le côté Python de la salle des machines : lancer main.py, montrer les images et les graphiques, expliquer les
 # erreurs, vérifier un exercice. Chargé une fois par le worker (src/worker.ts). Le module JS « salle_js » envoie les
 # images à la page et télécharge un fichier en ligne.
 
@@ -2814,6 +2962,7 @@ import linecache
 import os
 import re
 import sys
+import textwrap
 import traceback
 
 import aide_erreurs
@@ -2824,23 +2973,15 @@ _espace = {"__name__": "__main__"}
 _debut = {}
 _attente = []
 
-# L'aide aux erreurs : aide_erreurs.py (de l'enseignant, par défaut) ou friendly-traceback (à comparer, chargé à la
-# demande par le worker). Décision du 22 décembre 2026, docs/parcours-python/CADRAGE.md, Q6.
+# L'aide aux erreurs : aide_erreurs.py (de l'enseignant). friendly-traceback n'est appelé qu'en dernier recours, quand
+# elle ne connaît pas l'erreur (décision du 23 décembre 2026, docs/parcours-python/CADRAGE.md, Q6).
 aide_erreurs.activer_programme("main.py", "<console>")
-_aide = {"nom": "aide_erreurs", "derniere": None}
-
-
-def choisir_aide(nom):
-    """Change d'aide et réexplique la dernière erreur avec elle, pour comparer : JSON, ou "null"."""
-    _aide["nom"] = nom if nom in ("aide_erreurs", "friendly", "aucune") else "aide_erreurs"
-    d = _aide["derniere"]
-    return json.dumps(_explication(*d) if d and nom != "aucune" else None)
+_derniere = None
 
 
 def _retenir_source(fichier, source):
     """Le texte du programme pour les explications (la ligne fautive, soulignée)."""
     linecache.cache[fichier] = (len(source), None, source.splitlines(True), fichier)
-    _aide["derniere"] = None
 
 
 def _empreinte():
@@ -2887,10 +3028,17 @@ def _png_de(obj, bgr):
     return _png_de(Image.fromarray(tab), False)
 
 
+def _refus(erreur, conseil):
+    """Une erreur de la salle, avec ce qu'il faut faire (affiché par aide_erreurs.py)."""
+    erreur.conseil = conseil
+    return erreur
+
+
 def montrer(image, titre=""):
     """Affiche une image dans la console : image Pillow, ou tableau numpy en RGB (pour OpenCV, cv2.imshow)."""
     if not (hasattr(image, "save") or hasattr(image, "shape")):
-        raise TypeError(f"montrer() attend une image (Pillow ou tableau numpy), pas « {type(image).__name__} »")
+        raise _refus(TypeError(f"montrer() attend une image (Pillow ou tableau numpy), pas « {type(image).__name__} »"),
+                     "Donner une image à \`montrer\`, par exemple \`montrer(Image.open(\\"photo.png\\"))\`.")
     salle_js.image(to_js(_png_de(image, False)), str(titre))
 
 
@@ -2900,13 +3048,13 @@ def image_en_ligne(adresse):
     from PIL import Image
     adresse = str(adresse)
     if not adresse.startswith(("https://", "http://")):
-        raise ValueError("l'adresse doit commencer par https://")
+        raise _refus(ValueError("l'adresse doit commencer par https://"), "Copier l'adresse complète de l'image, https:// compris.")
     octets = salle_js.telecharger(adresse)
     if octets is None:
-        raise ConnectionError(
-            "le site n'a pas permis de lire cette image depuis la salle des machines (il n'envoie pas "
-            "l'autorisation CORS, ou l'adresse est fausse). Essaie une image de Wikimedia Commons, ou "
-            "télécharge l'image et ajoute-la au projet.")
+        raise _refus(ConnectionError(
+            "le site n'a pas permis de lire cette image (il n'envoie pas l'autorisation CORS, ou l'adresse est fausse)"),
+            "Prendre une image de Wikimedia Commons, ou télécharger l'image puis l'ajouter au projet "
+            "(Fichier > Ajouter un fichier).")
     return Image.open(io.BytesIO(bytes(octets.to_py())))
 
 
@@ -2971,28 +3119,57 @@ builtins.image_en_ligne = image_en_ligne
 # ---------------------------------------------------------------------------
 
 def _explication(e, tb):
-    """L'encadré d'aide de l'erreur, selon l'aide choisie : {"genre": "html" | "texte" | "aucune", "contenu"} ou None."""
+    """L'encadré d'aide_erreurs.py : {"html", "connue", "code"}. « connue » est faux s'il ne dit que des généralités :
+    le worker appelle alors secourir(). None pour un arrêt demandé par l'élève."""
+    global _derniere
     if isinstance(e, KeyboardInterrupt):
         return None
-    _aide["derniere"] = (e, tb)
-    if _aide["nom"] == "aucune":
-        return {"genre": "aucune", "contenu": ""}
-    if _aide["nom"] == "friendly" and "friendly_traceback" in sys.modules:
-        try:
-            import friendly_traceback as ft
-            from friendly_traceback.config import session
-            from friendly_traceback.source_cache import cache
-            for nom in ("main.py", "<console>"):
-                if nom in linecache.cache:
-                    cache.add(nom, "".join(linecache.cache[nom][2]))
-            ft.set_lang("fr")
-            session.exception_hook(type(e), e, tb, redirect="capture")
-            # friendly écrit le chemin complet : l'élève ne connaît que main.py
-            return {"genre": "texte", "contenu": ft.get_output().replace(os.getcwd() + "/", "").replace("HOME:/", "").strip("\\n")}
-        except Exception as interne:
-            return {"genre": "texte", "contenu": f"(friendly-traceback n'a pas pu expliquer : {type(interne).__name__}: {interne})"}
+    _derniere = (e, tb)
     r = aide_erreurs.explication(e, tb)
-    return {"genre": "html", "contenu": r["html"]} if r else None
+    if r is None:
+        return {"html": "", "connue": False, "code": ""}
+    return {"html": r["html"], "connue": not r["generique"], "code": r["code"]}
+
+
+def _paragraphes(texte):
+    """Le texte de friendly-traceback pour l'encadré : phrases recollées, morceaux de code gardés tels quels."""
+    res = []
+    for bloc in re.split(r"\\n\\s*\\n", textwrap.dedent(texte).strip("\\n")):
+        lignes = bloc.split("\\n")
+        if all(l.startswith("    ") for l in lignes if l.strip()):
+            res.append(("code", textwrap.dedent(bloc)))
+        elif bloc.strip():
+            res.append(" ".join(l.strip() for l in lignes))
+    return res
+
+
+def secourir():
+    """La dernière erreur, inconnue d'aide_erreurs.py : l'explication de friendly-traceback dans le même encadré.
+    JSON {"html", "connue", "code"} ; "null" s'il ne sait pas non plus (l'erreur part alors au suivi)."""
+    if _derniere is None or "friendly_traceback" not in sys.modules:
+        return "null"
+    e, tb = _derniere
+    try:
+        import friendly_traceback as ft
+        from friendly_traceback.config import session
+        from friendly_traceback.ft_gettext import no_information, unknown_case
+        from friendly_traceback.source_cache import cache
+        for nom in ("main.py", "<console>"):
+            if nom in linecache.cache:
+                cache.add(nom, "".join(linecache.cache[nom][2]))
+        ft.set_lang("fr")
+        info = session.get_traceback_info(type(e), e, tb)
+        session.recorded_tracebacks.clear()
+        cause, idee = info.get("cause", ""), info.get("suggest", "")
+        if not cause.strip() or cause.strip() in (no_information().strip(), unknown_case().strip()):
+            return "null"
+        # friendly écrit le chemin complet : l'élève ne connaît que main.py
+        court = lambda t: t.replace(os.getcwd() + "/", "").replace("HOME:/", "")
+        faire = [] if not idee.strip() or idee.strip() == unknown_case().strip() else [" ".join(court(idee).split())]
+        r = aide_erreurs.explication(e, tb, {"pourquoi": _paragraphes(court(cause)), "faire": faire})
+        return json.dumps({"html": r["html"], "connue": True, "code": r["code"]} if r else None)
+    except Exception:
+        return "null"
 
 
 def _erreur(e, source, fichier="main.py"):
@@ -3099,16 +3276,13 @@ def verifier(source, tests):
 def espace_courant():
     """Les variables du dernier lancement (pour la complétion et la documentation)."""
     return _espace
-`;const E="314.0.8",_=`https://cdn.jsdelivr.net/pyodide/v${E}/full/`,c={ATTENTE:0,ARRET:2},t=(n,e=[])=>self.postMessage(n,e);let i=null,u=null,m=null,s=null,p=null;const f="/home/pyodide",w="friendly-traceback==0.7.61";function h(n){const e=new TextDecoder;return{write(r){const a=e.decode(r,{stream:!0});return a&&t({t:"sortie",flux:n,texte:a}),r.length}}}function j(){if(!s)throw new Error("input() a besoin de la mémoire partagée du navigateur, absente ici : recharge la page.");if(Atomics.store(s.etat,0,c.ATTENTE),t({t:"entree",invite:""}),Atomics.wait(s.etat,0,c.ATTENTE),Atomics.load(s.etat,0)===c.ARRET)return i==null||i.checkInterrupt(),null;const n=Atomics.load(s.etat,1);return new TextDecoder().decode(s.octets.slice(0,n))+`
-`}async function N(n){t({t:"etat",texte:"Chargement de Python..."});const{loadPyodide:e}=await import(`${_}pyodide.mjs`);i=await e({indexURL:_}),i.setStdout(h("out")),i.setStderr(h("err")),n.entree&&(s={etat:new Int32Array(n.entree,0,2),octets:new Uint8Array(n.entree,8)}),i.setStdin({stdin:j}),n.arret&&(p=new Uint8Array(n.arret),i.setInterruptBuffer(p)),i.registerJsModule("salle_js",{image(a,o){const g=a instanceof Uint8Array?a.slice():new Uint8Array(a.toJs());t({t:"image",png:g,titre:String(o??"")},[g.buffer])},telecharger(a){try{const o=new XMLHttpRequest;return o.open("GET",a,!1),o.responseType="arraybuffer",o.send(),o.status===200?new Uint8Array(o.response):void 0}catch{return}}}),i.FS.mkdirTree("/salle");const r={aide_erreurs:v,ecriture:y,fiches:x,salle:q};for(const[a,o]of Object.entries(r))i.FS.writeFile(`/salle/${a}.py`,o);i.runPython(`import sys, os
+`;const I="314.0.8",v=`https://cdn.jsdelivr.net/pyodide/v${I}/full/`,m={ATTENTE:0,ARRET:2},a=(e,n=[])=>self.postMessage(e,n);let i=null,u=null,l=null,s=null,d=null;const b="/home/pyodide",q="https://files.pythonhosted.org/packages/",T=["asttokens","executing","pure-eval","six","stack-data",`${q}df/9c/cd62dbb7ebb4a979d0a5b8d909bd764fa125224045f00b36b81db90f3542/friendly_traceback-0.7.61-py3-none-any.whl`],k=[`${q}fd/52/98c9a0e4718abe887121279457bc7140115df22d714b7183880eb61e359f/pyflakes-4.1.0-py2.py3-none-any.whl`];function y(e){const n=new TextDecoder;return{write(r){const t=n.decode(r,{stream:!0});return t&&a({t:"sortie",flux:e,texte:t}),r.length}}}function L(){if(!s)throw new Error("input() a besoin de la mémoire partagée du navigateur, absente ici : recharge la page.");if(Atomics.store(s.etat,0,m.ATTENTE),a({t:"entree",invite:""}),Atomics.wait(s.etat,0,m.ATTENTE),Atomics.load(s.etat,0)===m.ARRET)return i==null||i.checkInterrupt(),null;const e=Atomics.load(s.etat,1);return new TextDecoder().decode(s.octets.slice(0,e))+`
+`}async function P(e){a({t:"etat",texte:"Chargement de Python..."});const{loadPyodide:n}=await import(`${v}pyodide.mjs`);i=await n({indexURL:v}),i.setStdout(y("out")),i.setStderr(y("err")),e.entree&&(s={etat:new Int32Array(e.entree,0,2),octets:new Uint8Array(e.entree,8)}),i.setStdin({stdin:L}),e.arret&&(d=new Uint8Array(e.arret),i.setInterruptBuffer(d)),i.registerJsModule("salle_js",{image(t,o){const h=t instanceof Uint8Array?t.slice():new Uint8Array(t.toJs());a({t:"image",png:h,titre:String(o??"")},[h.buffer])},telecharger(t){try{const o=new XMLHttpRequest;return o.open("GET",t,!1),o.responseType="arraybuffer",o.send(),o.status===200?new Uint8Array(o.response):void 0}catch{return}}}),i.FS.mkdirTree("/salle");const r={aide_erreurs:w,ecriture:E,fiches:j,salle:N};for(const[t,o]of Object.entries(r))i.FS.writeFile(`/salle/${t}.py`,o);i.runPython(`import sys, os
 sys.path.insert(0, "/salle")
-os.chdir("${f}")`),u=i.pyimport("salle"),m=i.pyimport("ecriture"),t({t:"pret",version:`${String(i.runPython(`import platform
-platform.python_version()`))} (Pyodide ${i.version})`})}async function l(n){i&&(await i.loadPackagesFromImports(/\bimage_en_ligne\b/.test(n)?`import PIL
-${n}`:n,{messageCallback:e=>{/^Loading /.test(e)&&t({t:"etat",texte:`Téléchargement : ${e.slice(8)}`})},errorCallback:e=>t({t:"sortie",flux:"err",texte:`${e}
-`})}),t({t:"etat",texte:""}))}function b(n){for(const[e,r]of Object.entries(n))/^[\w.\- ]+$/.test(e)&&i.FS.writeFile(`${f}/${e}`,r)}function T(){const n=JSON.parse(String(u.fichiers_changes())),e={};for(const r of n){const a=i.FS.readFile(`${f}/${r}`);a.length>5e6||(e[r]=/\.(py|txt|csv|json|md)$/i.test(r)?new TextDecoder().decode(a):a)}return e}async function I(n){let e="null";try{i&&m&&(n.quoi!=="analyser"&&await l(n.code.split(`
+os.chdir("${b}")`),u=i.pyimport("salle"),l=i.pyimport("ecriture"),a({t:"pret",version:`${String(i.runPython(`import platform
+platform.python_version()`))} (Pyodide ${i.version})`}),_("pyflakes",k,"pyflakes.checker").then(()=>_("jedi",["jedi"],"jedi"))}async function p(e){i&&(await i.loadPackagesFromImports(/\bimage_en_ligne\b/.test(e)?`import PIL
+${e}`:e,{messageCallback:n=>{/^Loading /.test(n)&&a({t:"etat",texte:`Téléchargement : ${n.slice(8)}`})},errorCallback:n=>a({t:"sortie",flux:"err",texte:`${n}
+`})}),a({t:"etat",texte:""}))}function x(e){for(const[n,r]of Object.entries(e))/^[\w.\- ]+$/.test(n)&&i.FS.writeFile(`${b}/${n}`,r)}function A(){const e=JSON.parse(String(u.fichiers_changes())),n={};for(const r of e){const t=i.FS.readFile(`${b}/${r}`);t.length>5e6||(n[r]=/\.(py|txt|csv|json|md)$/i.test(r)?new TextDecoder().decode(t):t)}return n}async function S(e){let n="null";try{i&&l&&(e.quoi!=="analyser"&&await p(e.code.split(`
 `).filter(r=>/^(import|from)\s+\w/.test(r)).join(`
-`)),e=String(m[n.quoi](n.code,n.arg)))}catch{}t({t:"outil",id:n.id,resultat:e})}async function k(n){let e=n.nom;if(e==="friendly"){try{t({t:"etat",texte:"Téléchargement : friendly-traceback"}),await i.loadPackage(["micropip","asttokens","executing","pure-eval","six","stack-data"],{messageCallback:()=>{}}),await i.runPythonAsync(`import micropip
-await micropip.install("${w}")
-import friendly_traceback`)}catch{e="aide_erreurs",t({t:"sortie",flux:"err",texte:`friendly-traceback n'a pas pu être téléchargé : l'aide du cours reste en place.
-`})}t({t:"etat",texte:""})}t({t:"aide",aide:JSON.parse(String(u.choisir_aide(e)))})}function d(){p&&(p[0]=0)}self.onmessage=async n=>{const e=n.data;try{if(e.t==="init")return await N(e);if(e.t==="outil")return await I(e);if(!i||!u)throw new Error("Python n'est pas encore chargé");if(e.t==="aide")return await k(e);if(e.t==="lancer"){await l(e.code),b(e.fichiers),d();const r=JSON.parse(String(u.lancer(e.code)));t({t:"fin",id:e.id,erreur:r,fichiers:T()})}else if(e.t==="evaluer"){await l(e.ligne),d();const r=JSON.parse(String(u.evaluer(e.ligne)));t({t:"fin",id:e.id,erreur:r.erreur,suite:r.suite})}else if(e.t==="verifier"){await l(`${e.code}
-${e.tests}`),b(e.fichiers),d();const r=JSON.parse(String(u.verifier(e.code,e.tests)));t({t:"fin",id:e.id,erreur:r.erreur,tests:r.tests})}}catch(r){t({t:"panne",texte:r instanceof Error?r.message:String(r)})}};
+`)),n=String(e.position?l[e.quoi](e.code,e.arg,e.position):l[e.quoi](e.code,e.arg)))}catch{}a({t:"outil",id:e.id,resultat:n})}const f=new Map;function _(e,n,r){let t=f.get(e);return t||(t=(async()=>(await i.loadPackage(n,{messageCallback:()=>{},errorCallback:()=>{}}),i.runPython(`import ${r}`),!0))().catch(()=>(f.delete(e),!1)),f.set(e,t)),t}const C=e=>new Promise(n=>setTimeout(()=>n(!1),e));async function g(e){if(!(e!=null&&e.aide)||e.aide.connue)return e;a({t:"etat",texte:"Je cherche une explication..."});const n=await Promise.race([_("friendly",T,"friendly_traceback"),C(1e4)]);return a({t:"etat",texte:""}),n?(c(),{...e,aide:JSON.parse(String(u.secourir()))??e.aide}):{...e,aide:{...e.aide,sansFriendly:!0}}}function c(){d&&(d[0]=0)}self.onmessage=async e=>{const n=e.data;try{if(n.t==="init")return await P(n);if(n.t==="outil")return await S(n);if(!i||!u)throw new Error("Python n'est pas encore chargé");if(n.t==="lancer"){await p(n.code),x(n.fichiers),c();const r=JSON.parse(String(u.lancer(n.code))),t=A();a({t:"fin",id:n.id,erreur:await g(r),fichiers:t})}else if(n.t==="evaluer"){await p(n.ligne),c();const r=JSON.parse(String(u.evaluer(n.ligne)));a({t:"fin",id:n.id,erreur:await g(r.erreur),suite:r.suite})}else if(n.t==="verifier"){await p(`${n.code}
+${n.tests}`),x(n.fichiers),c();const r=JSON.parse(String(u.verifier(n.code,n.tests)));a({t:"fin",id:n.id,erreur:await g(r.erreur),tests:r.tests})}}catch(r){a({t:"panne",texte:r instanceof Error?r.message:String(r)})}};
