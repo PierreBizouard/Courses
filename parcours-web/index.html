@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La salle des machines : le Web</title>
+  <script type="module" crossorigin src="./assets/index-B4Nl25_B.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-brj8C_df.css">
+</head>
+<body>
+  <header class="barre">
+    <h1>La salle des machines : le Web</h1>
+    <label class="projet">Projet
+      <select id="projets" aria-label="Choisir un projet"></select>
+    </label>
+    <button type="button" id="nouveau" title="Nouveau projet">Nouveau</button>
+    <details class="menu">
+      <summary>Fichier</summary>
+      <div class="menu-liste">
+        <button type="button" id="renommer">Renommer le projet</button>
+        <button type="button" id="ouvrir">Ouvrir un projet (.zip, .html)</button>
+        <button type="button" id="telecharger">Télécharger le projet (.zip)</button>
+        <button type="button" id="ajouter">Ajouter un fichier (page, image)</button>
+        <button type="button" id="supprimer">Supprimer ce projet</button>
+      </div>
+    </details>
+    <button type="button" id="bouton-historique" title="Les versions de ton projet, et leurs différences">Historique</button>
+    <label class="exercice">Exercice
+      <select id="exercices" aria-label="Choisir un exercice"></select>
+    </label>
+    <span class="espace"></span>
+    <button type="button" id="ralenti" class="principal" title="Voir comment le navigateur lit ta page et l'affiche">Voir au ralenti</button>
+    <button type="button" id="bouton-ia" aria-expanded="false" aria-controls="ia">Assistant</button>
+    <input type="file" id="fichier-ouvrir" accept=".zip,.html,.htm" hidden>
+    <input type="file" id="fichier-ajouter" multiple hidden>
+  </header>
+  <main class="salle">
+    <section class="cote-code" aria-label="Code">
+      <nav id="onglets" class="onglets" aria-label="Fichiers du projet"></nav>
+      <div id="editeur" class="editeur"></div>
+      <div id="exercice" class="exercice-zone" hidden>
+        <div class="titre-zone"><span id="exercice-titre"></span> <span id="exercice-graine" class="graine"></span></div>
+        <div id="exercice-consigne" class="consigne"></div>
+        <div class="exercice-actions">
+          <button type="button" id="verifier" class="principal">Vérifier</button>
+          <button type="button" id="autre" class="petit" title="Un autre énoncé du même exercice">Un autre énoncé</button>
+          <span id="exercice-bilan" class="bilan" aria-live="polite"></span>
+        </div>
+        <ul id="exercice-tests" class="tests"></ul>
+      </div>
+    </section>
+    <section class="cote-sortie" aria-label="Résultat">
+      <div class="vues" role="tablist">
+        <button type="button" role="tab" id="onglet-apercu" aria-selected="true" aria-controls="vue-apercu">Aperçu</button>
+        <button type="button" role="tab" id="onglet-ralenti" aria-selected="false" aria-controls="vue-ralenti">Au ralenti</button>
+        <span id="page-montree" class="page-montree"></span>
+      </div>
+      <div id="vue-apercu" class="vue" role="tabpanel" aria-labelledby="onglet-apercu"><div id="apercu" class="cadre"></div></div>
+      <div id="vue-ralenti" class="vue" role="tabpanel" aria-labelledby="onglet-ralenti" hidden>
+        <div data-s="stages" class="temps"></div>
+        <div data-s="caption" class="legende" aria-live="polite"></div>
+        <div class="lecteur">
+          <button type="button" data-s="prev" aria-label="Étape d'avant" title="Étape d'avant">◀</button>
+          <button type="button" data-s="play" class="principal lire">▶ Lire</button>
+          <button type="button" data-s="next" aria-label="Étape d'après" title="Étape d'après">▶</button>
+          <input type="range" data-s="slider" min="0" value="0" aria-label="Avancement">
+          <span data-s="count" class="compte"></span>
+          <select data-s="speed" aria-label="Vitesse">
+            <option value="2500">Lent</option><option value="1300" selected>Normal</option><option value="450">Rapide</option>
+          </select>
+        </div>
+        <div data-s="both" class="deux">
+          <div class="zone"><h2>L'arbre de la page, dans la mémoire du navigateur</h2><div data-s="tree" class="arbre" tabindex="0"></div></div>
+          <div class="zone"><h2>L'écran</h2><div data-s="screen" class="cadre"><div data-s="nothing" class="rien"></div></div>
+            <p data-s="pros" class="pros" hidden></p></div>
+        </div>
+      </div>
+      <div class="problemes">
+        <h2>Ce que le navigateur ne dit pas <span id="problemes-nombre" class="nombre"></span></h2>
+        <ul id="problemes" aria-live="polite"></ul>
+      </div>
+    </section>
+    <aside id="ia" class="ia" hidden aria-label="Assistant">
+      <div class="titre-zone">Assistant <button type="button" id="ia-fermer" class="petit" aria-label="Fermer l'assistant">×</button></div>
+      <div id="ia-fil" class="ia-fil"></div>
+      <form id="ia-form" class="ia-form">
+        <textarea id="ia-question" rows="3" placeholder="Pose ta question sur ta page"></textarea>
+        <button type="submit" id="ia-envoyer">Demander</button>
+      </form>
+    </aside>
+  </main>
+  <!-- Exercises are checked here, on a copy of the page, out of sight. -->
+  <div id="coulisses" class="coulisses" aria-hidden="true"></div>
+  <dialog id="historique" class="historique" aria-label="Historique des versions">
+    <div class="titre-zone">Historique <button type="button" data-h="fermer" class="petit">Fermer</button></div>
+    <div class="historique-corps">
+      <ol data-h="liste" class="historique-liste"></ol>
+      <div class="historique-diff">
+        <div class="historique-choix">
+          <label>Avant <select data-h="avant"></select></label>
+          <label>Après <select data-h="apres"></select></label>
+          <label>Fichier <select data-h="fichier"></select></label>
+          <span data-h="bilan" aria-live="polite"></span>
+          <button type="button" data-h="revenir" class="principal">Revenir à cette version</button>
+        </div>
+        <div class="historique-table"><table><tbody data-h="diff"></tbody></table></div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
